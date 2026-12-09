@@ -5,6 +5,7 @@ import '../engine.dart';
 import '../theme.dart';
 import 'common.dart';
 
+/// Interesting positions to try, as (button label, FEN).
 const presets = [
   ('Mate in 2', '7k/8/8/8/8/8/R7/1R4K1 w - - 0 1'),
   ('Win the queen', 'rnb1kbnr/pppp1ppp/8/4p1q1/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq - 1 3'),
@@ -12,6 +13,8 @@ const presets = [
   ('Pawn race', '8/5k2/8/1P6/8/8/6p1/1K6 w - - 0 1'),
 ];
 
+/// The "Moves & FEN" tab: the game's moves, the position as a FEN string to
+/// copy, a box to load any FEN, and preset positions.
 class MovesPanel extends StatefulWidget {
   const MovesPanel({super.key, required this.game, required this.onLoadFen});
 
@@ -34,6 +37,7 @@ class _MovesPanelState extends State<MovesPanel> {
     super.dispose();
   }
 
+  /// Checks the typed FEN with the engine; loads it if valid, otherwise shows why not.
   Future<void> _load() async {
     final fen = _fenInput.text.trim();
     final error = await EngineChannel.validateFen(fen);
@@ -49,6 +53,8 @@ class _MovesPanelState extends State<MovesPanel> {
   @override
   Widget build(BuildContext context) {
     final g = widget.game;
+    // Build "1. e4 e5 2. Nf3 ..." with muted move numbers. A game that starts
+    // with Black to move begins with "1… e5".
     final spans = <InlineSpan>[];
     for (var i = 0; i < g.san.length; i++) {
       final ply = i + (g.startSide == black ? 1 : 0);

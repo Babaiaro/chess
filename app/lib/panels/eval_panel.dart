@@ -7,7 +7,11 @@ import '../format.dart';
 import '../theme.dart';
 import 'common.dart';
 
+/// What to paint on the board: nothing, how much the engine likes each
+/// piece's square (piece-square tables), or who controls each square.
 enum HeatMode { none, pst, control }
+
+/// One-sentence explanation of each evaluation term, shown under its name.
 
 const _notes = {
   'Material': 'Pawn 100, knight 320, bishop 330, rook 500, queen 900.',
@@ -21,6 +25,8 @@ const _notes = {
   'Rooks on open files': 'Rooks are strongest on files with no pawns.',
 };
 
+/// The "Evaluation" tab: how the engine scores the current position without
+/// looking ahead, split into its parts (material, pawn structure, ...).
 class EvalPanel extends StatelessWidget {
   const EvalPanel({super.key, required this.ev, required this.heatMode, required this.onHeatMode});
 
@@ -30,6 +36,8 @@ class EvalPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Bars are scaled to the biggest non-material term (material is scaled to a
+    // queen) so small terms stay visible next to large ones.
     final maxAbs = ev.terms
         .where((t) => t.name != 'Material')
         .fold<int>(30, (m, t) => math.max(m, (t.white - t.black).abs()));
@@ -124,6 +132,7 @@ class EvalPanel extends StatelessWidget {
     );
   }
 
+  /// One table row: term name and note, White and Black scores, difference, bar.
   TableRow _row(EvalTerm t, int maxAbs) {
     final d = t.white - t.black;
     final w = t.name == 'Material' ? math.min(1.0, d.abs() / 900) : d.abs() / maxAbs;

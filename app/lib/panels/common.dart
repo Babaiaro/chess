@@ -1,9 +1,11 @@
+// Small widgets shared by the tabs: headings, tables, segmented buttons and tags.
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
+/// A heading inside a tab, with space above it.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key});
 
@@ -30,6 +32,7 @@ class KeyValue extends StatelessWidget {
       ]));
 }
 
+/// A muted column heading for the tables in the tabs.
 class TableHeader extends StatelessWidget {
   const TableHeader(this.text, {super.key});
 
@@ -42,6 +45,7 @@ class TableHeader extends StatelessWidget {
       );
 }
 
+/// A table cell. Uses fixed-width digits so numbers line up in columns.
 class TableText extends StatelessWidget {
   const TableText(this.text, {super.key, this.muted = false, this.color});
 

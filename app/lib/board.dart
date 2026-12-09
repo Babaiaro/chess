@@ -1,3 +1,9 @@
+// The chess board widget: squares, pieces, highlights, heatmap and arrows.
+//
+// It only draws what it is given and reports taps and drags back to the
+// screen (home.dart); it doesn't know the rules. Squares are numbered
+// rank * 8 + file, so a1 = 0, h1 = 7, a8 = 56 and h8 = 63, the same as the
+// engine sends them.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -54,6 +60,8 @@ class PieceGlyph extends StatelessWidget {
   }
 }
 
+/// An 8x8 chess board. Taps call [onSquare]; dragging one of the side to
+/// move's pieces calls [onDragStart] and then [onDrop].
 class ChessBoard extends StatefulWidget {
   const ChessBoard({
     super.key,
@@ -75,17 +83,33 @@ class ChessBoard extends StatefulWidget {
 
   /// 64 piece codes, indexed rank*8+file.
   final List<int> board;
+  /// Side to move; only its pieces can be dragged.
   final int side;
+
+  /// True to show the board from Black's side.
   final bool flipped;
+
+  /// Highlighted square of the picked-up piece, or -1.
   final int selected;
+
+  /// Squares the selected piece can move to.
   final Set<int> targets;
+
+  /// From and to squares of the last move, highlighted in yellow.
   final (int, int)? lastMove;
+
+  /// The king in check (glows red), or -1.
   final int checkSquare;
+
+  /// The engine's candidate moves.
   final List<BoardArrow> arrows;
 
   /// Optional heatmap, values in [-1, 1] (positive = good for White).
   final List<double>? heat;
+  /// Small numbers drawn in the corner of heatmap squares.
   final List<String?>? heatLabels;
+
+  /// False while you may not move (engine's turn, game over): dragging is ignored.
   final bool interactive;
   final ValueChanged<int> onSquare;
   final ValueChanged<int> onDragStart;
@@ -96,9 +120,13 @@ class ChessBoard extends StatefulWidget {
 }
 
 class _ChessBoardState extends State<ChessBoard> {
+  /// The square a piece is being dragged from, or -1 when not dragging.
   int _dragFrom = -1;
+
+  /// Where the finger is, so the dragged piece can follow it.
   Offset _dragPos = Offset.zero;
 
+  /// Which square is under a point on the board (taking flipping into account).
   int _squareAt(Offset p, double sq) {
     final col = (p.dx / sq).floor();
     final row = (p.dy / sq).floor();
@@ -108,6 +136,7 @@ class _ChessBoardState extends State<ChessBoard> {
     return rank * 8 + file;
   }
 
+  /// Where a square is drawn on screen.
   Offset _topLeft(int index, double sq) {
     final file = index % 8;
     final rank = index ~/ 8;
@@ -134,6 +163,9 @@ class _ChessBoardState extends State<ChessBoard> {
         final label = widget.heatLabels?[i];
         final isTarget = widget.targets.contains(i);
 
+        // Each square is a stack of layers, bottom to top: square colour,
+        // selection/last-move highlight, check glow, heatmap, labels,
+        // piece, and the move-target marker.
         Color? overlay;
         if (i == widget.selected) {
           overlay = const Color(0x8CFFD54F);
@@ -188,6 +220,7 @@ class _ChessBoardState extends State<ChessBoard> {
                   child: Center(child: PieceGlyph(piece: piece, size: sq * 0.78)),
                 ),
               if (isTarget)
+                // An empty target square gets a dot; a capture gets a ring around the piece.
                 Center(
                   child: piece != 0
                       ? Container(
@@ -209,12 +242,14 @@ class _ChessBoardState extends State<ChessBoard> {
         ));
       }
 
+      // Arrows go over all the squares. IgnorePointer lets taps pass through them.
       children.add(Positioned.fill(
         child: IgnorePointer(
           child: CustomPaint(painter: _ArrowPainter(widget.arrows, widget.flipped)),
         ),
       ));
 
+      // The piece being dragged, drawn a little larger under the finger.
       if (_dragFrom >= 0 && widget.board[_dragFrom] != 0) {
         children.add(Positioned(
           left: _dragPos.dx - sq * 0.6,
@@ -225,6 +260,8 @@ class _ChessBoardState extends State<ChessBoard> {
         ));
       }
 
+      // One gesture detector for the whole board: a tap selects or moves; a drag
+      // (pan) picks a piece up, follows the finger and drops it on release.
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: (d) {
@@ -267,6 +304,7 @@ class _ChessBoardState extends State<ChessBoard> {
       );
 }
 
+/// Draws the engine's candidate moves as arrows, with an optional score label.
 class _ArrowPainter extends CustomPainter {
   _ArrowPainter(this.arrows, this.flipped);
 
@@ -290,10 +328,13 @@ class _ArrowPainter extends CustomPainter {
       final delta = target - start;
       final len = delta.distance;
       if (len == 0) continue;
+      // dir points along the arrow; normal points sideways (for the head's width).
       final dir = delta / len;
       final normal = Offset(-dir.dy, dir.dx);
       final w = a.width * sq;
       final headLen = w * 3;
+      // The tip stops just short of the target square's centre, and the shaft
+      // stops where the triangular head begins.
       final tip = target - dir * (sq * 0.15);
       final neck = tip - dir * headLen;
 
@@ -312,6 +353,7 @@ class _ArrowPainter extends CustomPainter {
         ..close();
       canvas.drawPath(head, Paint()..color = a.color);
 
+      // Score label (e.g. "+0.35") in a dark box just above the target square
       final label = a.label;
       if (label != null) {
         final tp = TextPainter(

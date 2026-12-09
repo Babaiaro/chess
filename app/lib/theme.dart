@@ -15,6 +15,7 @@ class AppColors {
   static const darkSquare = Color(0xFF7D9A76);
 }
 
+/// Material theme built from [AppColors], used by the whole app.
 ThemeData buildTheme() {
   final base = ThemeData(
     brightness: Brightness.dark,
@@ -39,9 +40,12 @@ ThemeData buildTheme() {
   );
 }
 
+// Shared text styles: muted labels, explanatory hints and section headings.
 const mutedStyle = TextStyle(color: AppColors.muted, fontSize: 13);
 const hintStyle = TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.4);
 const headingStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
 
+/// Green when White is ahead by more than [threshold] centipawns, red when
+/// Black is, normal text colour when it's roughly equal.
 Color scoreColor(num whiteView, {num threshold = 30}) =>
     whiteView > threshold ? AppColors.pos : (whiteView < -threshold ? AppColors.neg : AppColors.text);

@@ -1,3 +1,16 @@
+// The app's only screen: the board, the controls and the four information tabs.
+//
+// This file owns the game (the start position plus the list of moves played)
+// and decides when the engine should think. It holds no chess rules: after
+// every change it asks the Java engine to describe the new position
+// (EngineChannel.describe) and draws whatever comes back.
+//
+// The flow for one move:
+//   1. The player taps or drags a piece   -> _onSquare / _tryMove
+//   2. The move is added to `moves`        -> _play
+//   3. The engine describes the position   -> _refresh
+//   4. If it is now the engine's turn, it starts searching -> _drive
+//   5. When the search finishes, its best move goes back to step 2.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -13,10 +26,17 @@ import 'panels/search_panel.dart';
 import 'panels/tree_panel.dart';
 import 'theme.dart';
 
+/// What the app is doing:
+/// - play: you against the engine
+/// - analyze: you move both sides while the engine analyzes non-stop
+/// - watch: the engine plays both sides
 enum Mode { play, analyze, watch }
 
+/// The information tabs on the right (or below the board on phones).
 enum PanelTab { search, eval, tree, moves }
 
+/// Arrow colours for the engine's candidate moves: orange for its best move,
+/// then fading blues for the alternatives.
 const _arrowColors = [
   Color(0xE6FFAA00),
   Color(0xBF50A0FF),
@@ -25,6 +45,7 @@ const _arrowColors = [
   Color(0x4D50A0FF),
 ];
 
+/// The main screen. All of the app's state lives in [_HomePageState].
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -33,20 +54,50 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  /// Runs searches and keeps their progress; the screen redraws when it changes.
   final engine = EngineController();
 
+  // ---- The game. The current position is always startFen + moves, so the
+  // engine sees the whole history (it needs it to spot repetitions).
+
+  /// Where the game started (the normal start, or a FEN the user loaded).
   String startFen = initialFen;
+
+  /// Moves played so far, in UCI notation like "e2e4" or "e7e8q".
   List<String> moves = [];
+
+  // ---- What the user picked on screen.
+
   Mode mode = Mode.play;
+
+  /// The colour you play in "Play vs engine" mode.
   int human = white;
+
+  /// True when Black is shown at the bottom of the board.
   bool flipped = false;
+
+  /// The square of the piece you picked up (rank * 8 + file), or -1 for none.
   int selected = -1;
   PanelTab tab = PanelTab.search;
+
+  /// Which evaluation heatmap is painted on the board, if any.
   HeatMode heatMode = HeatMode.none;
+
+  /// Draw the engine's candidate moves as arrows.
   bool showThoughts = true;
+
+  // ---- Search settings (the sliders).
+
+  /// How long the engine may think per move, in milliseconds.
   int timeMs = 2000;
+
+  /// Deepest search allowed, in half-moves. Lower = weaker engine.
   int maxDepth = 20;
+
+  /// How many candidate lines to look for (each extra line costs another search).
   int multiPV = 3;
+
+  /// Engine-vs-engine games can be paused between moves.
   bool watchPaused = false;
 
   /// The engine's description of the current position. Null until the first one arrives.
@@ -54,9 +105,12 @@ class _HomePageState extends State<HomePage> {
 
   /// True while the engine is describing a new position (input is blocked meanwhile).
   bool updating = true;
-  int _describeSeq = 0;
-  Timer? _watchTimer;
 
+  /// Counts describe requests, so a slow answer about an old position can be ignored.
+  int _describeSeq = 0;
+
+  /// In engine-vs-engine mode, a short pause before each move so you can follow the game.
+  Timer? _watchTimer;
 
   @override
   void initState() {
@@ -74,6 +128,7 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  /// Called whenever the engine reports progress: just redraw.
   void _onEngine() {
     if (mounted) setState(() {});
   }
@@ -100,6 +155,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Adds a move (from you or the engine) to the game, then updates the position.
   void _play(String uci) {
     setState(() {
       moves = [...moves, uci];
@@ -126,33 +182,43 @@ class _HomePageState extends State<HomePage> {
           timeMs: ms,
           multiPV: multiPV,
         );
+    // When the engine finishes thinking, it plays the move it found.
     void onBest(String? best) {
       if (best != null) _play(best);
     }
 
     if (mode == Mode.play && g.side != human) {
+      // The engine's turn: think for the chosen time, then move.
       engine.start(req(timeMs), onBest);
     } else if (mode == Mode.analyze) {
+      // Analyze for up to a minute and never move by itself.
       engine.start(req(60000));
     } else if (mode == Mode.watch && !watchPaused) {
+      // Engine vs engine: wait a moment so each move is visible, then think and move.
       engine.stop();
       _watchTimer = Timer(const Duration(milliseconds: 350), () => engine.start(req(timeMs), onBest));
     } else {
+      // Your turn (or the game is paused): the engine stays quiet.
       engine.stop();
     }
   }
 
   // ------------------------------------------------------------- board input
 
+  /// Whether the board accepts your moves right now.
   bool get _humanCanMove {
     final g = game;
     if (g == null || updating || g.over) return false;
     return mode == Mode.analyze || (mode == Mode.play && g.side == human);
   }
 
+  /// The legal moves from one square to another. Usually zero or one; four for
+  /// a pawn promotion (one per piece it can become).
   List<String> _movesBetween(int from, int to) =>
       game!.legal.where((u) => uciFrom(u) == from && uciTo(u) == to).toList();
 
+  /// Plays from -> to if it is legal (asking which piece for a promotion).
+  /// Returns false if it isn't a legal move.
   bool _tryMove(int from, int to) {
     final cands = _movesBetween(from, to);
     if (cands.isEmpty) return false;
@@ -164,6 +230,8 @@ class _HomePageState extends State<HomePage> {
     return true;
   }
 
+  /// A tap on a square: either completes a move with the selected piece, or
+  /// selects (or deselects) one of your pieces.
   void _onSquare(int sq) {
     if (!_humanCanMove) return;
     if (selected >= 0 && selected != sq && _tryMove(selected, sq)) return;
@@ -171,6 +239,7 @@ class _HomePageState extends State<HomePage> {
     setState(() => selected = pc != 0 && pieceColor(pc) == game!.side && sq != selected ? sq : -1);
   }
 
+  /// Shows the "Promote to" dialog (queen, rook, bishop, knight) and plays the choice.
   Future<void> _askPromotion(List<String> cands) async {
     final side = game!.side;
     final choice = await showDialog<String>(
@@ -204,6 +273,7 @@ class _HomePageState extends State<HomePage> {
 
   // ----------------------------------------------------------------- controls
 
+  /// Starts over from [fen]. Also clears the engine's memory of earlier positions.
   void _newGame([String fen = initialFen]) {
     engine.reset();
     _watchTimer?.cancel();
@@ -215,6 +285,8 @@ class _HomePageState extends State<HomePage> {
     _refresh();
   }
 
+  /// Takes back the last move. In play mode it also takes back the engine's
+  /// reply, so it is your turn again.
   void _undo() {
     engine.stop();
     _watchTimer?.cancel();
@@ -234,6 +306,7 @@ class _HomePageState extends State<HomePage> {
     _refresh();
   }
 
+  /// Changes mode. In play mode the board turns so your colour is at the bottom.
   void _switchMode(Mode m) {
     setState(() {
       mode = m;
@@ -243,6 +316,7 @@ class _HomePageState extends State<HomePage> {
     _drive();
   }
 
+  /// Changes which colour you play, and turns the board to match.
   void _switchHuman(int c) {
     setState(() {
       human = c;
@@ -251,11 +325,13 @@ class _HomePageState extends State<HomePage> {
     _drive();
   }
 
+  /// Pauses or resumes an engine-vs-engine game.
   void _toggleWatchPause() {
     setState(() => watchPaused = !watchPaused);
     _drive();
   }
 
+  /// Restarts analysis of the current position (Analyze mode).
   void _analyzeAgain() {
     final g = game;
     if (g == null) return;
@@ -279,6 +355,8 @@ class _HomePageState extends State<HomePage> {
         child: g == null
             ? const Center(child: CircularProgressIndicator())
             : LayoutBuilder(builder: (context, c) {
+                // Tablets and large screens: board on the left, tabs on the right,
+                // each scrolling on its own. Phones: everything in one scrolling column.
                 final wide = c.maxWidth >= 900;
                 final header = _header();
                 final left = _leftColumn(g);
@@ -320,6 +398,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// The title and the mode buttons.
   Widget _header() {
     return Wrap(
       spacing: 16,
@@ -341,10 +420,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Is the engine's current info about the position on the board?
+  /// Is the engine's current info about the position on the board? (Right after
+  /// a move, the last search's results describe the previous position.)
   bool _infoIsForThisPos(GameState g) =>
       engine.info != null && engine.searchSide == g.side && (engine.thinking || mode == Mode.analyze);
 
+  /// Turn text, evaluation bar, board, buttons and settings.
   Widget _leftColumn(GameState g) {
     final info = engine.info;
     final infoHere = _infoIsForThisPos(g);
@@ -392,6 +473,8 @@ class _HomePageState extends State<HomePage> {
         ? whiteScore(top.score, top.mate, engine.searchSide)
         : (g.eval.total / 100).clamp(-10, 10).toDouble();
     final barLabel = top != null ? formatScore(top.score, top.mate, engine.searchSide) : fmtPawns(g.eval.total);
+    // tanh squeezes any score into the bar: +1 pawn fills about 62% white,
+    // +4 pawns about 88%, and it never quite reaches the ends.
     final whitePct = 50 + _tanh(barScore / 4) * 50;
 
     final last = moves.isEmpty ? null : (uciFrom(moves.last), uciTo(moves.last));
@@ -404,6 +487,7 @@ class _HomePageState extends State<HomePage> {
                 ? 'Engine is thinking…'
                 : '${g.side == white ? 'White' : 'Black'} to move${g.inCheck ? ', in check' : ''}';
 
+    // Squares the selected piece can move to (shown as dots and rings)
     final targets = selected >= 0
         ? {for (final u in g.legal) if (uciFrom(u) == selected) uciTo(u)}
         : <int>{};
@@ -420,6 +504,7 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(height: 8),
+        // The board fills the width (up to 640 px), with the eval bar beside it.
         LayoutBuilder(builder: (context, c) {
           final boardSize = math.min(c.maxWidth - 24, 640.0);
           return Row(
@@ -462,11 +547,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Hyperbolic tangent (dart:math doesn't have one).
   static double _tanh(double x) {
     final e = math.exp(2 * x);
     return (e - 1) / (e + 1);
   }
 
+  /// The buttons under the board. Which ones appear depends on the mode.
   Widget _controls(GameState g) {
     return Wrap(
       spacing: 8,
@@ -502,6 +589,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// The sliders for think time, depth and number of lines.
   Widget _settings() {
     Widget slider(String label, String value, double v, double min, double max, int? divisions,
             ValueChanged<double> onChanged) =>
@@ -546,6 +634,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// The tab buttons and the selected tab's contents.
   Widget _rightPanel(GameState g) {
     final info = engine.info;
     final Widget body = switch (tab) {
@@ -598,6 +687,9 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
+/// The vertical bar next to the board: the white part grows as White's
+/// position gets better. Shows the engine's score when it has one for this
+/// position, otherwise the static evaluation.
 class _EvalBar extends StatelessWidget {
   const _EvalBar({required this.height, required this.whitePct, required this.label, required this.whiteAhead});
 

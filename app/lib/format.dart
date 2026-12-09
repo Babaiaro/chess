@@ -1,3 +1,5 @@
+// Small helpers that turn engine numbers into text for the screen.
+// Scores come from the engine in centipawns (100 = one pawn).
 import 'engine.dart';
 
 /// Format a score (side-to-move view) from White's point of view, e.g. "+0.35" or "M3".
@@ -47,6 +49,7 @@ String fmtInt(int n) {
   return out.toString();
 }
 
+/// a as a percentage of b, e.g. "42%", or "—" when b is 0.
 String fmtPct(int a, int b) => b != 0 ? '${(a / b * 100).round()}%' : '—';
 
 /// Signed pawns with two decimals, e.g. "+1.25".

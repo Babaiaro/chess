@@ -10,6 +10,7 @@ import 'common.dart';
 const _mate = 100000;
 const _infinite = 1000000;
 
+/// Formats a tree score: "+0.35", "mate", or "+∞" for the open window edges.
 String _fmt(int v) {
   if (v.abs() >= _infinite) return v > 0 ? '+∞' : '−∞';
   if (v.abs() > _mate - 200) return v > 0 ? 'mate' : '−mate';
@@ -20,6 +21,10 @@ const _cutoffColor = AppColors.neg;
 const _skippedColor = AppColors.muted;
 const _bestColor = AppColors.pos;
 
+/// The "Search tree" tab: runs a small alpha-beta search (1 to 3 half-moves)
+/// that records every move it looks at, and shows it as an expandable tree.
+/// It makes pruning visible: once a move causes a cutoff, the moves after it
+/// are marked "skipped" because they were never searched.
 class TreePanel extends StatefulWidget {
   const TreePanel({super.key, required this.startFen, required this.moves, required this.fen});
 
@@ -42,6 +47,7 @@ class _TreePanelState extends State<TreePanel> {
   int _cutoffs = 0;
   int _skipped = 0;
 
+  /// Asks the engine for the trace, then counts cutoffs and skipped moves.
   Future<void> _run() async {
     setState(() {
       _running = true;
@@ -142,6 +148,7 @@ class _TreePanelState extends State<TreePanel> {
   }
 }
 
+/// One move in the tree. Tap it to show or hide the replies to it.
 class _TreeRow extends StatefulWidget {
   const _TreeRow({super.key, required this.node, required this.level});
 

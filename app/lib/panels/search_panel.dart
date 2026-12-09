@@ -8,6 +8,11 @@ import '../format.dart';
 import '../theme.dart';
 import 'common.dart';
 
+/// The "Search" tab: what the engine is thinking right now.
+///
+/// Shows the candidate lines, a row per finished search depth (iterative
+/// deepening), and counters for each search technique. Everything comes from
+/// the engine's progress reports, which arrive several times per second.
 class SearchPanel extends StatelessWidget {
   const SearchPanel({
     super.key,
@@ -18,15 +23,23 @@ class SearchPanel extends StatelessWidget {
     required this.fullmove,
   });
 
+  /// The latest report, or null before the first one.
   final SearchInfo? info;
+
+  /// One report per completed depth, for the iterative-deepening table.
   final List<SearchInfo> depthLog;
   final bool thinking;
+
+  /// Side to move in the searched position (scores are shown from White's view).
   final int side;
+
+  /// Move number, for numbering the candidate lines ("12. Nf3 Nc6").
   final int fullmove;
 
   @override
   Widget build(BuildContext context) {
     final info = this.info;
+    // Nothing searched yet: explain how the engine works instead.
     if (info == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,12 +196,14 @@ class SearchPanel extends StatelessWidget {
     );
   }
 
+  /// Green if the line is good for White, red if good for Black.
   static Color _scoreColor(SearchLine l, int side) {
     final w = (l.mate != null ? l.mate!.sign * 1000 : l.score) * (side == white ? 1 : -1);
     return scoreColor(w);
   }
 }
 
+/// One counter card: a big value, its name, and a sentence explaining it.
 class _Stat extends StatelessWidget {
   const _Stat(this.label, this.value, this.note);
 
@@ -218,6 +233,7 @@ class _Stat extends StatelessWidget {
   }
 }
 
+/// The five steps of a chess search, shown before the first search.
 class _Explainer extends StatelessWidget {
   const _Explainer();
 
