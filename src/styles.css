@@ -56,7 +56,10 @@ main { display: grid; grid-template-columns: minmax(340px, 600px) minmax(0, 1fr)
 .board {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  /* 8 equal columns AND 8 equal rows. minmax(0, 1fr) means a square's contents (pieces, labels)
+     can never stretch it, so every square is exactly 1/8 of the board in both directions. */
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   aspect-ratio: 1;
   width: 100%;
   border-radius: 4px;
@@ -64,7 +67,7 @@ main { display: grid; grid-template-columns: minmax(340px, 600px) minmax(0, 1fr)
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
   user-select: none;
 }
-.sq { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; container-type: inline-size; }
+.sq { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; container-type: inline-size; }
 .sq.light { background: var(--light-sq); }
 .sq.dark { background: var(--dark-sq); }
 .sq.last::before { content: ''; position: absolute; inset: 0; background: rgba(255, 220, 60, 0.38); }
