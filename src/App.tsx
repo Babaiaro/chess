@@ -285,7 +285,11 @@ export default function App() {
               </select>
             )}
             {mode === 'watch' && <button onClick={() => setWatchPaused(!watchPaused)}>{watchPaused ? 'Resume' : 'Pause'}</button>}
-            {(mode === 'analyze' || engine.thinking) && mode !== 'play' && (
+            {/* Always rendered outside play mode (just disabled when idle), so the button row never jumps between moves */}
+            {mode === 'watch' && (
+              <button onClick={engine.stop} disabled={!engine.thinking}>Stop engine</button>
+            )}
+            {mode === 'analyze' && (
               <button onClick={engine.thinking ? engine.stop : () => start({ fen: startFen, moves, side: pos.side, maxDepth, multiPV, timeMs: 60_000 })} disabled={over}>
                 {engine.thinking ? 'Stop engine' : 'Analyze again'}
               </button>
