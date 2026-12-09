@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BLACK, Position, START_FEN, WHITE, moveFrom, moveTo, movePromo, moveToUci, parseSq, sq88 } from './engine/position';
 import { evaluateDetailed } from './engine/evaluate';
 import Board, { type Arrow } from './ui/Board';
@@ -7,16 +7,25 @@ import EvalPanel, { type HeatMode } from './ui/EvalPanel';
 import TreePanel from './ui/TreePanel';
 import { useEngine } from './ui/useEngine';
 import { formatScore, whiteScore } from './ui/format';
+import Promo from './ui/Promo';
+import { supabase } from './lib/supabase';
+import { describeOutcome, outcome, parseGameId } from './lib/games';
+import { useAuth } from './online/useAuth';
+import OnlinePage from './online/OnlinePage';
+import MoveList from './online/MoveList';
 
-type Mode = 'play' | 'analyze' | 'watch';
+type Mode = 'play' | 'analyze' | 'watch' | 'online';
 type Tab = 'search' | 'eval' | 'tree' | 'moves';
+
+const gameIdFromUrl = () => parseGameId(new URLSearchParams(window.location.search).get('game') ?? '');
 
 const ARROW_COLORS = ['rgba(255, 170, 0, 0.9)', 'rgba(80, 160, 255, 0.75)', 'rgba(80, 160, 255, 0.55)', 'rgba(80, 160, 255, 0.4)', 'rgba(80, 160, 255, 0.3)'];
 
 export default function App() {
   const [startFen, setStartFen] = useState(START_FEN);
   const [moves, setMoves] = useState<string[]>([]);
-  const [mode, setMode] = useState<Mode>('play');
+  const [onlineGameId, setOnlineGameId] = useState(gameIdFromUrl);
+  const [mode, setMode] = useState<Mode>(() => (gameIdFromUrl() ? 'online' : 'play'));
   const [human, setHuman] = useState(WHITE);
   const [flipped, setFlipped] = useState(false);
   const [selected, setSelected] = useState(-1);
@@ -32,6 +41,25 @@ export default function App() {
   const [fenError, setFenError] = useState('');
 
   const engine = useEngine();
+  const auth = useAuth();
+
+  // The open online game lives in the URL (?game=<id>), so the page can be shared, reloaded and navigated with Back
+  const setGameId = useCallback((id: string | null) => {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set('game', id);
+    else url.searchParams.delete('game');
+    if (url.href !== window.location.href) window.history.pushState(null, '', url);
+    setOnlineGameId(id);
+  }, []);
+  useEffect(() => {
+    const onPop = () => {
+      const id = gameIdFromUrl();
+      setOnlineGameId(id);
+      if (id) setMode('online');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // Current position = start FEN + moves (keeps history for repetition checks)
   const pos = useMemo(() => {
@@ -50,16 +78,37 @@ export default function App() {
       return s;
     });
   }, [startFen, moves]);
-  const startPos = useMemo(() => Position.fromFen(startFen), [startFen]);
 
-  const status = useMemo(() => {
-    if (legal.length === 0) return pos.inCheck() ? `Checkmate: ${pos.side === WHITE ? 'Black' : 'White'} wins` : 'Stalemate: draw';
-    if (pos.halfmove >= 100) return 'Draw by the 50-move rule';
-    if (pos.repetitionCount() >= 3) return 'Draw by threefold repetition';
-    if (pos.insufficientMaterial()) return 'Draw: insufficient material';
-    return '';
-  }, [pos, legal]);
+  const end = useMemo(() => outcome(pos), [pos]);
+  const status = end ? describeOutcome(end.result, end.reason) : '';
   const over = status !== '';
+
+  // ---- Save finished games against the engine to the signed-in player's history
+  const [saveNote, setSaveNote] = useState('');
+  const savedKey = useRef('');
+  const uid = auth.user?.id;
+  useEffect(() => {
+    if (!supabase || !uid || mode !== 'play' || !end || !moves.length) return;
+    const key = `${startFen}|${moves.join(' ')}`;
+    if (savedKey.current === key) return;
+    savedKey.current = key;
+    supabase
+      .from('games')
+      .insert({
+        kind: 'engine',
+        white_id: human === WHITE ? uid : null,
+        black_id: human === BLACK ? uid : null,
+        start_fen: startFen,
+        moves,
+        status: 'finished',
+        result: end.result,
+        reason: end.reason,
+      })
+      .then(({ error }) => setSaveNote(error ? `Could not save this game: ${error.message}` : 'Game saved to My games.'));
+  }, [end, mode, uid, startFen, moves, human]);
+  useEffect(() => {
+    if (!end) setSaveNote('');
+  }, [end]);
 
   const ev = useMemo(() => evaluateDetailed(pos), [pos]);
 
@@ -115,6 +164,17 @@ export default function App() {
   };
 
   // ---- Controls
+  const review = (fen: string, ms: string[]) => {
+    engine.reset();
+    setMode('analyze');
+    setGameId(null);
+    savedKey.current = `${fen}|${ms.join(' ')}`; // already saved: don't save it again if Play mode is picked
+    setStartFen(fen);
+    setMoves(ms);
+    setSelected(-1);
+    setPromo(null);
+    setFlipped(false);
+  };
   const newGame = (fen = START_FEN) => {
     engine.reset();
     setStartFen(fen);
@@ -147,6 +207,7 @@ export default function App() {
   const switchMode = (m: Mode) => {
     setMode(m);
     setWatchPaused(false);
+    if (m !== 'online') setGameId(null);
     if (m === 'play') setFlipped(human === BLACK);
   };
   const switchHuman = (c: number) => {
@@ -221,9 +282,25 @@ export default function App() {
           <button className={mode === 'play' ? 'active' : ''} onClick={() => switchMode('play')}>Play vs engine</button>
           <button className={mode === 'analyze' ? 'active' : ''} onClick={() => switchMode('analyze')}>Analyze</button>
           <button className={mode === 'watch' ? 'active' : ''} onClick={() => switchMode('watch')}>Engine vs engine</button>
+          {supabase && <button className={mode === 'online' ? 'active' : ''} onClick={() => switchMode('online')}>Play online</button>}
         </div>
+        {supabase && auth.ready && (
+          <div className="account">
+            {auth.user ? (
+              <>
+                <span className="muted">{auth.username ?? '…'}{auth.user.is_anonymous ? ' (guest)' : ''}</span>
+                <button onClick={auth.signOut}>Sign out</button>
+              </>
+            ) : (
+              <button onClick={() => switchMode('online')}>Sign in</button>
+            )}
+          </div>
+        )}
       </header>
 
+      {mode === 'online' ? (
+        <OnlinePage auth={auth} gameId={onlineGameId} setGameId={setGameId} onReview={review} />
+      ) : (
       <main>
         <section className="left">
           <div className="board-wrap">
@@ -250,24 +327,15 @@ export default function App() {
                   }}
                 />
                 {promo && (
-                  <div className="promo" onClick={() => setPromo(null)}>
-                    <div className="promo-box" onClick={(e) => e.stopPropagation()}>
-                      <div>Promote to</div>
-                      {[5, 4, 3, 2].map((t) => (
-                        <button
-                          key={t}
-                          className={`piece ${pos.side === WHITE ? 'white' : 'black'}`}
-                          onClick={() => {
-                            const m = legal.find((x) => moveFrom(x) === promo.from && moveTo(x) === promo.to && movePromo(x) === t);
-                            if (m) play(moveToUci(m));
-                            setPromo(null);
-                          }}
-                        >
-                          {['', '', '♞', '♝', '♜', '♛'][t]}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <Promo
+                    side={pos.side}
+                    onCancel={() => setPromo(null)}
+                    onPick={(t) => {
+                      const m = legal.find((x) => moveFrom(x) === promo.from && moveTo(x) === promo.to && movePromo(x) === t);
+                      if (m) play(moveToUci(m));
+                      setPromo(null);
+                    }}
+                  />
                 )}
               </div>
             </div>
@@ -295,6 +363,11 @@ export default function App() {
               </button>
             )}
           </div>
+
+          {saveNote && <p className={`save-note ${saveNote.startsWith('Could') ? 'error' : 'muted'}`}>{saveNote}</p>}
+          {mode === 'play' && supabase && auth.ready && !auth.user && over && (
+            <p className="save-note muted">Sign in under Play online to keep your games.</p>
+          )}
 
           <div className="settings">
             <label>
@@ -331,20 +404,7 @@ export default function App() {
           {tab === 'moves' && (
             <div className="panel-body">
               <h3>Moves</h3>
-              <div className="movelist">
-                {sanHistory.length === 0 && <span className="muted">No moves yet.</span>}
-                {sanHistory.map((s, i) => {
-                  const ply = i + (startPos.side === BLACK ? 1 : 0);
-                  const num = startPos.fullmove + Math.floor(ply / 2);
-                  return (
-                    <span key={i}>
-                      {ply % 2 === 0 && <span className="num">{num}.</span>}
-                      {i === 0 && ply % 2 === 1 && <span className="num">{num}…</span>}
-                      <span className="mv">{s}</span>{' '}
-                    </span>
-                  );
-                })}
-              </div>
+              <MoveList startFen={startFen} san={sanHistory} />
               <h3>Position (FEN)</h3>
               <p className="hint">FEN is a one-line text description of a chess position. Paste one to set up any position.</p>
               <div className="fen-row">
@@ -371,9 +431,10 @@ export default function App() {
           )}
         </section>
       </main>
+      )}
       <footer>
         Engine: 0x88 board · alpha-beta with iterative deepening, PVS, transposition table, null-move pruning, late move reductions,
-        quiescence search · tapered evaluation. Runs entirely in your browser.
+        quiescence search · tapered evaluation. The engine runs entirely in your browser.
       </footer>
     </div>
   );

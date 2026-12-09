@@ -3,7 +3,8 @@
 A chess engine written from scratch in TypeScript, with a web app that lets you **watch it think**: the moves it is
 considering, how deep it is looking, how it scores a position, and which branches of the search tree it throws away.
 
-Everything runs in the browser. There are no servers and no external chess libraries.
+The engine runs entirely in the browser, with no external chess libraries. Optional online play (accounts, games
+against friends, saved games) uses [Supabase](https://supabase.com); without it the app works offline exactly as before.
 
 ## Run it
 
@@ -13,6 +14,36 @@ npm run dev      # open http://localhost:5173
 npm test         # perft + engine tests
 npm run build    # production build in dist/
 ```
+
+## Online play and deployment
+
+**Play online** lets two people play over the internet: one creates a game and sends the link, and moves arrive live
+through Supabase Realtime. Players sign in with email and password or join as a guest. Finished games against the
+engine are saved for signed-in players, and every game can be reopened in the analysis board.
+
+### 1. Supabase
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In **SQL Editor**, run [`supabase/migrations/20261209000000_online_play.sql`](supabase/migrations/20261209000000_online_play.sql)
+   (or `supabase db push` with the Supabase CLI).
+3. **Authentication → Sign In / Providers**: keep Email on, and turn on **Allow anonymous sign-ins** for guest play.
+4. **Authentication → URL Configuration**: set **Site URL** to your Vercel address and add it under
+   **Redirect URLs** as `https://your-app.vercel.app/**` (and `http://localhost:5173/**` for development).
+5. **Project Settings → API Keys**: copy the project URL and the **publishable** (or legacy `anon`) key.
+
+### 2. Vercel
+
+1. Import this GitHub repo at [vercel.com/new](https://vercel.com/new). Vercel detects Vite; no settings to change.
+2. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`).
+3. Deploy. Every push to `main` deploys again; pull requests get preview links.
+
+For local development, copy `.env.example` to `.env.local` and fill it in.
+
+### How it is secured
+
+Players never write to a live game directly. Each action (create, join, move, resign, draw) is a Postgres function
+that checks the caller is a player and that it is their turn; row-level security hides other people's games.
+Move legality is checked by both players' apps, not by the database, and there are no clocks yet.
 
 ## What you can see
 

@@ -196,3 +196,37 @@ td { padding: 6px 8px; border-bottom: 1px solid rgba(46, 56, 69, 0.5); vertical-
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }
 
 footer { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: center; }
+
+/* ---------- online play */
+header .account { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.card { background: var(--panel); border-radius: 12px; padding: 20px 22px; max-width: 600px; }
+.card h2 { font-size: 17px; margin: 0 0 6px; }
+.card h2 + .hint { margin-bottom: 14px; }
+.card .row + h2 { margin-top: 24px; }
+.card .seg { margin-bottom: 14px; }
+.auth { margin: 24px auto 0; }
+.form { display: grid; gap: 12px; }
+.form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.card input, .form input { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+.form button.primary { justify-self: start; padding: 8px 18px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row input { flex: 1; }
+.notice { color: var(--pos); font-size: 13px; }
+button.danger { border-color: var(--neg); color: var(--neg); }
+.no-bar.controls, p.no-bar { margin-left: 0; }
+.save-note { margin: 10px 0 0 36px; font-size: 13px; }
+
+.banner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 8px; background: var(--panel-2); outline: 1px solid var(--accent); }
+.banner span { flex: 1; min-width: 160px; }
+.player { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
+.player.to-move { background: var(--panel-2); }
+.swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--muted); }
+.swatch.white { background: #fdfdfd; }
+.swatch.black { background: #1e1e1e; }
+
+table.games td, table.games th { padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.games th { color: var(--muted); font-weight: 500; }
+table.games .num-col { text-align: right; }
+table.games .nowrap { white-space: nowrap; }
+table.games .actions { display: flex; gap: 6px; justify-content: flex-end; }
+@media (max-width: 600px) { table.games th:nth-child(4), table.games td:nth-child(4), table.games th:nth-child(5), table.games td:nth-child(5) { display: none; } }

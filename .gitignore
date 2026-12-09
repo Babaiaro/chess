@@ -2,3 +2,9 @@ node_modules
 dist
 *.log
 .DS_Store
+
+# Local secrets and Vercel project link
+.env
+.env.*.local
+.env.local
+.vercel
