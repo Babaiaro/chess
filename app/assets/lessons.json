@@ -1,0 +1,1101 @@
+{
+  "types": [
+    {
+      "id": "openings",
+      "name": "Openings",
+      "blurb": "How to start a game: take the centre, develop your pieces and get your king safe."
+    },
+    {
+      "id": "tactics",
+      "name": "Tactics",
+      "blurb": "Short, forcing tricks that win material: forks, pins and skewers."
+    },
+    {
+      "id": "checkmates",
+      "name": "Checkmates",
+      "blurb": "Patterns that end the game. Learn to spot them for both sides."
+    },
+    {
+      "id": "endgames",
+      "name": "Endgames",
+      "blurb": "Few pieces left: kings become fighters and pawns race to promote."
+    },
+    {
+      "id": "strategy",
+      "name": "Strategy",
+      "blurb": "Long-term ideas: where your pieces belong when nothing is happening yet."
+    },
+    {
+      "id": "sacrifices",
+      "name": "Sacrifices",
+      "blurb": "Tal and Fischer giving up pieces for open lines and attacks on the king, from their real games."
+    },
+    {
+      "id": "queen-sacrifices",
+      "name": "Queen sacrifices",
+      "blurb": "The most valuable piece, given away to force mate or win back more. Famous games from Légal to Fischer."
+    },
+    {
+      "id": "discovered",
+      "name": "Discovered attacks",
+      "blurb": "Move one piece to unleash another: windmills and double checks from famous games."
+    }
+  ],
+  "lessons": [
+    {
+      "id": "italian-game",
+      "type": "openings",
+      "title": "The Italian Game",
+      "summary": "A classic start: centre pawn, knight, bishop, castle.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "steps": [
+        {
+          "prompt": "Take the centre: push your king's pawn two squares.",
+          "move": "e2e4",
+          "reply": "e7e5",
+          "explain": "The pawn on e4 controls d5 and f5 and opens lines for your queen and light-squared bishop. Black answers the same way."
+        },
+        {
+          "prompt": "Develop a knight towards the centre, attacking Black's e5 pawn.",
+          "move": "g1f3",
+          "reply": "b8c6",
+          "explain": "Knights belong near the centre, where they reach the most squares. Black defends e5 by developing a knight too."
+        },
+        {
+          "prompt": "Develop your bishop to its most active square, aiming at Black's weakest point, f7.",
+          "move": "f1c4",
+          "reply": "f8c5",
+          "explain": "At the start, f7 is defended only by the king. This is the Italian Game; Black mirrors you with ...Bc5."
+        },
+        {
+          "prompt": "Your knight and bishop are out of the way. Get your king safe.",
+          "move": "e1g1",
+          "explain": "Castling tucks the king behind pawns and brings the rook towards the centre, in one move. Centre, develop, castle: that's the recipe for almost every opening."
+        }
+      ]
+    },
+    {
+      "id": "queens-gambit",
+      "type": "openings",
+      "title": "The Queen's Gambit",
+      "summary": "Offer a pawn to win the centre.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "steps": [
+        {
+          "prompt": "Start with the queen's pawn: two squares forward.",
+          "move": "d2d4",
+          "reply": "d7d5",
+          "explain": "The d4 pawn is defended by your queen from the start, so it's a very solid centre pawn."
+        },
+        {
+          "prompt": "Offer your c-pawn to pull Black's d-pawn away from the centre.",
+          "move": "c2c4",
+          "reply": "e7e6",
+          "explain": "That's the gambit. If Black takes on c4, you can win the pawn back later while building a big centre. Here Black declines and keeps d5 supported."
+        },
+        {
+          "prompt": "Develop a knight that adds pressure on d5.",
+          "move": "b1c3",
+          "reply": "g8f6",
+          "explain": "Now d5 is attacked by your c4 pawn and the knight. Black defends it with a knight of their own."
+        },
+        {
+          "prompt": "Pin the knight on f6 to Black's queen.",
+          "move": "c1g5",
+          "explain": "The knight on f6 defends d5, but if it moves, Black loses the queen on d8. A pinned defender is a weak defender."
+        }
+      ]
+    },
+    {
+      "id": "fork",
+      "type": "tactics",
+      "title": "The knight fork",
+      "summary": "Attack two pieces at once, so only one can be saved.",
+      "fen": "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "Find a knight move that checks the king and attacks the rook at the same time.",
+          "move": "d5c7",
+          "reply": "e8e7",
+          "best": true,
+          "explain": "From c7 the knight checks the king on e8 and attacks the rook on a8. Black must deal with the check first."
+        },
+        {
+          "prompt": "Collect your prize.",
+          "move": "c7a8",
+          "explain": "A whole rook won. Knights are the best forking pieces because their L-shaped attacks can't be blocked."
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "type": "tactics",
+      "title": "Attack the pinned piece",
+      "summary": "A pinned piece can't run away, so pile up on it.",
+      "fen": "4k3/5p2/4n3/8/3P4/8/6PP/4R1K1 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "Black's knight on e6 is pinned: if it moves, your rook checks the king. Taking it with the rook only trades rook for knight. Attack it with a pawn instead.",
+          "move": "d4d5",
+          "reply": "e8f8",
+          "best": true,
+          "explain": "The knight can't move this turn, because that would leave Black's king in check. Black steps the king off the file, but it's too late: the knight is still attacked."
+        },
+        {
+          "prompt": "Take the knight.",
+          "move": "d5e6",
+          "explain": "Black can take back with ...fxe6, but you've swapped a pawn for a knight. When you pin a piece, look for something cheap to attack it with."
+        }
+      ]
+    },
+    {
+      "id": "skewer",
+      "type": "tactics",
+      "title": "The skewer",
+      "summary": "Check the king, and take what was hiding behind it.",
+      "fen": "4q3/8/8/4k3/8/8/6PP/R5K1 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "Black's king and queen are on the same file. Give check along that file.",
+          "move": "a1e1",
+          "reply": "e5d4",
+          "best": true,
+          "explain": "The king must step out of check, and that uncovers the queen behind it."
+        },
+        {
+          "prompt": "Win the queen.",
+          "move": "e1e8",
+          "explain": "A skewer is a pin in reverse: the more valuable piece is in front and has to move out of the way."
+        }
+      ]
+    },
+    {
+      "id": "back-rank",
+      "type": "checkmates",
+      "title": "Back-rank mate",
+      "summary": "A king trapped behind its own pawns.",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "Black's king has no escape squares behind its pawns. Mate in one.",
+          "move": "d1d8",
+          "mate": true,
+          "explain": "The rook controls the whole back rank and the pawns block every escape. To avoid this yourself, give your king a little room (a pawn move like h3) once the game calms down."
+        }
+      ]
+    },
+    {
+      "id": "queen-kiss",
+      "type": "checkmates",
+      "title": "The queen and king mate",
+      "summary": "The queen gives check, the king protects her.",
+      "fen": "7k/1Q6/6K1/8/8/8/8/8 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "Your king guards the squares around Black's king. Mate in one with the queen.",
+          "move": "b7g7",
+          "mate": true,
+          "explain": "With your king close by, the queen can land right next to the enemy king and it can't take her. There's more than one mate here: Qh7 and Qb8 work too."
+        }
+      ]
+    },
+    {
+      "id": "smothered",
+      "type": "checkmates",
+      "title": "Smothered mate",
+      "summary": "A king surrounded by its own pieces.",
+      "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "Black's king is boxed in by its own rook and pawns. Mate in one with the knight.",
+          "move": "g5f7",
+          "mate": true,
+          "explain": "A knight check can't be blocked, and every square around the king is taken by Black's own pieces. Only a knight can do this."
+        }
+      ]
+    },
+    {
+      "id": "scholars-mate",
+      "type": "checkmates",
+      "title": "Scholar's mate",
+      "summary": "The four-move trap: learn it so it never happens to you.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "steps": [
+        {
+          "prompt": "Open lines for your queen and bishop.",
+          "move": "e2e4",
+          "reply": "e7e5",
+          "explain": "A normal first move."
+        },
+        {
+          "prompt": "Aim your bishop at f7.",
+          "move": "f1c4",
+          "reply": "b8c6",
+          "explain": "f7 is defended only by Black's king."
+        },
+        {
+          "prompt": "Bring the queen out to attack f7 as well.",
+          "move": "d1h5",
+          "reply": "g8f6",
+          "explain": "Black attacks your queen with the knight, but misses the real threat. (...g6 or ...Qe7 would defend.)"
+        },
+        {
+          "prompt": "Mate in one.",
+          "move": "h5f7",
+          "mate": true,
+          "explain": "The queen takes on f7, protected by the bishop. Against a careful opponent an early queen is easy to chase, so treat this as a trap to avoid, not a plan."
+        }
+      ]
+    },
+    {
+      "id": "pawn-race",
+      "type": "endgames",
+      "title": "The rule of the square",
+      "summary": "Can the king catch the pawn? Count the square.",
+      "fen": "8/8/8/P6k/8/8/8/7K w - - 0 1",
+      "steps": [
+        {
+          "prompt": "Draw a square from your pawn to the promotion square (a5 to a8, then across to d8). Black's king is outside it. Run!",
+          "move": "a5a6",
+          "reply": "h5g6",
+          "explain": "After the pawn moves, the square shrinks to a6-c8. The king on g6 still isn't in it."
+        },
+        {
+          "prompt": "Keep going.",
+          "move": "a6a7",
+          "reply": "g6f7",
+          "explain": "The king is two steps too slow."
+        },
+        {
+          "prompt": "Promote to a queen.",
+          "move": "a7a8q",
+          "explain": "If the enemy king can't step into the pawn's square, the pawn promotes on its own. No need to calculate move by move."
+        }
+      ]
+    },
+    {
+      "id": "opposition",
+      "type": "endgames",
+      "title": "King in front of the pawn",
+      "summary": "King and pawn against king: lead with the king.",
+      "fen": "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "Your king is already in front of its pawn. Step to the side so it can control the squares the pawn needs.",
+          "move": "e6d6",
+          "reply": "e8d8",
+          "explain": "Black's king goes face to face with yours (that's called taking the opposition), but your king already controls e7."
+        },
+        {
+          "prompt": "Push the pawn.",
+          "move": "e5e6",
+          "reply": "d8e8",
+          "explain": "The pawn is guarded by your king, and Black can only wait."
+        },
+        {
+          "prompt": "Push again, right in front of Black's king.",
+          "move": "e6e7",
+          "reply": "e8f7",
+          "explain": "Your king guards e7, so Black's king has to give up the promotion square."
+        },
+        {
+          "prompt": "Guard the promotion square with your king.",
+          "move": "d6d7",
+          "reply": "f7g7",
+          "explain": "Now nothing can stop the pawn."
+        },
+        {
+          "prompt": "Promote to a queen.",
+          "move": "e7e8q",
+          "explain": "The rule: get your king in front of your pawn, on its 6th rank, and the pawn always queens."
+        }
+      ]
+    },
+    {
+      "id": "open-file",
+      "type": "strategy",
+      "title": "Rooks on open files",
+      "summary": "Rooks need open lines to be useful.",
+      "fen": "r4rk1/ppp2ppp/2n5/8/8/2N5/PPP2PPP/R4RK1 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "The d- and e-files have no pawns on them. Put a rook on one.",
+          "move": "f1d1",
+          "also": [
+            "f1e1",
+            "a1d1",
+            "a1e1"
+          ],
+          "explain": "A rook on an open file can travel all the way into the enemy position. A rook stuck behind its own pawns does nothing."
+        }
+      ]
+    },
+    {
+      "id": "outpost",
+      "type": "strategy",
+      "title": "Knight outposts",
+      "summary": "A safe square deep in enemy territory.",
+      "fen": "r4rk1/pp3ppp/3p4/4p3/4P3/2N5/PPP2PPP/R4RK1 w - - 0 1",
+      "steps": [
+        {
+          "prompt": "d5 is protected by your e4 pawn, and Black has no c- or e-pawn left that could ever attack it. Put your knight there.",
+          "move": "c3d5",
+          "explain": "That's an outpost. The knight can't be chased away by pawns, and from d5 it eyes c7, e7, b6, f6 and more. Black would have to give up a piece to remove it."
+        }
+      ]
+    },
+    {
+      "id": "tal-larsen-1965",
+      "type": "sacrifices",
+      "title": "Tal's knight in the centre",
+      "summary": "Give a piece to lock the enemy king in.",
+      "game": {
+        "white": "Mikhail Tal",
+        "black": "Bent Larsen",
+        "event": "Candidates semifinal, Bled",
+        "year": 1965
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "b8c6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "e7e6",
+        "b1c3",
+        "d7d6",
+        "c1e3",
+        "g8f6",
+        "f2f4",
+        "f8e7",
+        "d1f3",
+        "e8g8",
+        "e1c1",
+        "d8c7",
+        "d4b5",
+        "c7b8",
+        "g2g4",
+        "a7a6",
+        "b5d4",
+        "c6d4",
+        "e3d4",
+        "b7b5",
+        "g4g5",
+        "f6d7",
+        "f1d3",
+        "b5b4"
+      ],
+      "steps": [
+        {
+          "prompt": "Black's pawns are rolling towards your king. Tal found a knight sacrifice in the centre. Where?",
+          "move": "c3d5",
+          "reply": "e6d5",
+          "explain": "16.Nd5!? Larsen takes, but after exd5 the e-file opens straight at Black's king and Black's pieces get in each other's way. Tal is giving a piece for open lines, not for a forced win."
+        },
+        {
+          "prompt": "Recapture, opening the e-file.",
+          "move": "e4d5",
+          "reply": "f7f5",
+          "explain": "The e-file is open and Black's bishop on e7 stands on it, in front of the king. Black hits back with ...f5."
+        },
+        {
+          "prompt": "Put a rook on the newly opened file.",
+          "move": "d1e1",
+          "reply": "f8f7",
+          "explain": "Both rooks will join the attack on the e-file."
+        },
+        {
+          "prompt": "Bring another piece into the attack, on the kingside.",
+          "move": "h2h4",
+          "reply": "c8b7",
+          "explain": "19.h4 gets the kingside pawns moving. Tal keeps adding attackers rather than grabbing material."
+        },
+        {
+          "prompt": "Black's rook defends along the 7th rank from f7, and the f5 pawn is in your way. Remove it with a sacrifice.",
+          "move": "d3f5",
+          "reply": "f7f5",
+          "explain": "20.Bxf5! Rxf5 and now Rxe7 wins the piece back with a rook landing on Black's 7th rank. Tal went on to win the match decider."
+        },
+        {
+          "prompt": "Take on e7.",
+          "move": "e1e7",
+          "explain": "The attack has given back the sacrificed material and left Black's king exposed."
+        }
+      ]
+    },
+    {
+      "id": "botvinnik-tal-1960",
+      "type": "sacrifices",
+      "title": "Tal's knight leap",
+      "summary": "A knight sacrifice that tears open the king's pawn shield.",
+      "game": {
+        "white": "Mikhail Botvinnik",
+        "black": "Mikhail Tal",
+        "event": "World Championship, Moscow, game 6",
+        "year": 1960
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "c2c4",
+        "g8f6",
+        "g1f3",
+        "g7g6",
+        "g2g3",
+        "f8g7",
+        "f1g2",
+        "e8g8",
+        "d2d4",
+        "d7d6",
+        "b1c3",
+        "b8d7",
+        "e1g1",
+        "e7e5",
+        "e2e4",
+        "c7c6",
+        "h2h3",
+        "d8b6",
+        "d4d5",
+        "c6d5",
+        "c4d5",
+        "d7c5",
+        "f3e1",
+        "c8d7",
+        "e1d3",
+        "c5d3",
+        "d1d3",
+        "f8c8",
+        "a1b1",
+        "f6h5",
+        "c1e3",
+        "b6b4",
+        "d3e2",
+        "c8c4",
+        "f1c1",
+        "a8c8",
+        "g1h2",
+        "f7f5",
+        "e4f5",
+        "d7f5",
+        "b1a1"
+      ],
+      "steps": [
+        {
+          "prompt": "You're Black. Tal put a knight where a pawn can take it, to break open White's kingside. Find it.",
+          "move": "h5f4",
+          "reply": "g3f4",
+          "explain": "21...Nf4!? If White takes, Black's e-pawn recaptures and becomes a dangerous passed pawn aimed at White's king."
+        },
+        {
+          "prompt": "Recapture with the pawn.",
+          "move": "e5f4",
+          "reply": "e3d2",
+          "explain": "Black is a piece down, but White's king and queen are suddenly in the line of fire."
+        },
+        {
+          "prompt": "Grab material on White's queenside with your queen.",
+          "move": "b4b2",
+          "reply": "a1b1",
+          "explain": "23...Qxb2 wins a pawn and attacks along the 2nd rank."
+        },
+        {
+          "prompt": "Push the passed pawn, hitting White's queen.",
+          "move": "f4f3",
+          "explain": "24...f3! The pawn attacks the queen and keeps driving towards White's king. Tal won this game and took the title from Botvinnik."
+        }
+      ]
+    },
+    {
+      "id": "fischer-benko-1963",
+      "type": "sacrifices",
+      "title": "Fischer's rook to f6",
+      "summary": "A rook that can't be taken.",
+      "game": {
+        "white": "Robert J. Fischer",
+        "black": "Pal Benko",
+        "event": "US Championship, New York",
+        "year": 1963
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "e2e4",
+        "g7g6",
+        "d2d4",
+        "f8g7",
+        "b1c3",
+        "d7d6",
+        "f2f4",
+        "g8f6",
+        "g1f3",
+        "e8g8",
+        "f1d3",
+        "c8g4",
+        "h2h3",
+        "g4f3",
+        "d1f3",
+        "b8c6",
+        "c1e3",
+        "e7e5",
+        "d4e5",
+        "d6e5",
+        "f4f5",
+        "g6f5",
+        "f3f5",
+        "c6d4",
+        "f5f2",
+        "f6e8",
+        "e1g1",
+        "e8d6",
+        "f2g3",
+        "g8h8",
+        "g3g4",
+        "c7c6",
+        "g4h5",
+        "d8e8",
+        "e3d4",
+        "e5d4"
+      ],
+      "steps": [
+        {
+          "prompt": "Your queen eyes h7. Fischer put a rook where a bishop can take it. Where?",
+          "move": "f1f6",
+          "reply": "h8g8",
+          "explain": "19.Rf6!! If ...Bxf6 then e5 opens the diagonal from d3 to h7, and Qxh7 is mate. So Black can't take the rook."
+        },
+        {
+          "prompt": "Open the bishop's diagonal at h7.",
+          "move": "e4e5",
+          "reply": "h7h6",
+          "explain": "20.e5! Now Qxh7 is threatened. Benko answers ...h6, but the attack goes on."
+        },
+        {
+          "prompt": "Quietly bring in one more attacker.",
+          "move": "c3e2",
+          "explain": "21.Ne2! The knight heads for d4 and f4. Benko resigned: if the d6 knight moves, Qf5 forces mate."
+        }
+      ]
+    },
+    {
+      "id": "rbyrne-fischer-1963",
+      "type": "sacrifices",
+      "title": "Fischer's king hunt",
+      "summary": "Two knight sacrifices around the white king.",
+      "game": {
+        "white": "Robert Byrne",
+        "black": "Robert J. Fischer",
+        "event": "US Championship, New York",
+        "year": 1963
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "g7g6",
+        "g2g3",
+        "c7c6",
+        "f1g2",
+        "d7d5",
+        "c4d5",
+        "c6d5",
+        "b1c3",
+        "f8g7",
+        "e2e3",
+        "e8g8",
+        "g1e2",
+        "b8c6",
+        "e1g1",
+        "b7b6",
+        "b2b3",
+        "c8a6",
+        "c1a3",
+        "f8e8",
+        "d1d2",
+        "e7e5",
+        "d4e5",
+        "c6e5",
+        "f1d1",
+        "e5d3",
+        "d2c2"
+      ],
+      "steps": [
+        {
+          "prompt": "You're Black. Fischer started with a knight sacrifice next to White's king. Find it.",
+          "move": "d3f2",
+          "reply": "g1f2",
+          "explain": "15...Nxf2! White takes the knight."
+        },
+        {
+          "prompt": "Check the king with your other knight.",
+          "move": "f6g4",
+          "reply": "f2g1",
+          "explain": "16...Ng4+ and the king retreats."
+        },
+        {
+          "prompt": "Take a pawn next to the king and attack the queen.",
+          "move": "g4e3",
+          "reply": "c2d2",
+          "explain": "17...Nxe3 wins a pawn and chases the queen away."
+        },
+        {
+          "prompt": "Give the knight up to remove White's best defender, the bishop on g2.",
+          "move": "e3g2",
+          "reply": "g1g2",
+          "explain": "18...Nxg2! Now the long diagonal is unguarded."
+        },
+        {
+          "prompt": "Open the long diagonal with a pawn.",
+          "move": "d5d4",
+          "reply": "e2d4",
+          "explain": "19...d4! The bishop on g7 now hits the knight on c3, and the queen's bishop is ready for b7."
+        },
+        {
+          "prompt": "Check on the long diagonal.",
+          "move": "a6b7",
+          "reply": "g2f1",
+          "explain": "20...Bb7+ forces the king to f1."
+        },
+        {
+          "prompt": "The final quiet move.",
+          "move": "d8d7",
+          "explain": "21...Qd7! Byrne resigned: the queen is heading for h3, and White's king has no shelter left."
+        }
+      ]
+    },
+    {
+      "id": "byrne-fischer-1956-queen",
+      "type": "queen-sacrifices",
+      "title": "The Game of the Century",
+      "summary": "13-year-old Fischer gives up his queen.",
+      "game": {
+        "white": "Donald Byrne",
+        "black": "Robert J. Fischer",
+        "event": "Rosenwald Memorial, New York",
+        "year": 1956
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "g1f3",
+        "g8f6",
+        "c2c4",
+        "g7g6",
+        "b1c3",
+        "f8g7",
+        "d2d4",
+        "e8g8",
+        "c1f4",
+        "d7d5",
+        "d1b3",
+        "d5c4",
+        "b3c4",
+        "c7c6",
+        "e2e4",
+        "b8d7",
+        "a1d1",
+        "d7b6",
+        "c4c5",
+        "c8g4",
+        "f4g5",
+        "b6a4",
+        "c5a3",
+        "a4c3",
+        "b2c3",
+        "f6e4",
+        "g5e7",
+        "d8b6",
+        "f1c4",
+        "e4c3",
+        "e7c5",
+        "f8e8",
+        "e1f1"
+      ],
+      "steps": [
+        {
+          "prompt": "You're Black, and your queen on b6 is attacked. Fischer left it there. Find his bishop move.",
+          "move": "g4e6",
+          "reply": "c5b6",
+          "explain": "17...Be6!! White can take the queen with Bxb6, but then Black gets a rook, two bishops and a pawn for it, and White's king is stuck. The next lesson shows what happened."
+        }
+      ]
+    },
+    {
+      "id": "byrne-fischer-1956-windmill",
+      "type": "discovered",
+      "title": "Fischer's windmill",
+      "summary": "Discovered checks that collect everything.",
+      "game": {
+        "white": "Donald Byrne",
+        "black": "Robert J. Fischer",
+        "event": "Rosenwald Memorial, New York",
+        "year": 1956
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "g1f3",
+        "g8f6",
+        "c2c4",
+        "g7g6",
+        "b1c3",
+        "f8g7",
+        "d2d4",
+        "e8g8",
+        "c1f4",
+        "d7d5",
+        "d1b3",
+        "d5c4",
+        "b3c4",
+        "c7c6",
+        "e2e4",
+        "b8d7",
+        "a1d1",
+        "d7b6",
+        "c4c5",
+        "c8g4",
+        "f4g5",
+        "b6a4",
+        "c5a3",
+        "a4c3",
+        "b2c3",
+        "f6e4",
+        "g5e7",
+        "d8b6",
+        "f1c4",
+        "e4c3",
+        "e7c5",
+        "f8e8",
+        "e1f1",
+        "g4e6",
+        "c5b6"
+      ],
+      "steps": [
+        {
+          "prompt": "White has just taken your queen. Start the counterattack with check.",
+          "move": "e6c4",
+          "reply": "f1g1",
+          "explain": "18...Bxc4+. The king has to go to g1."
+        },
+        {
+          "prompt": "Your rook on e8 is behind your knight. Move the knight with check.",
+          "move": "c3e2",
+          "reply": "g1f1",
+          "explain": "19...Ne2+ and the king must go back to f1. Each knight move now uncovers a check from the bishop or the rook."
+        },
+        {
+          "prompt": "Take a pawn with a discovered check.",
+          "move": "e2d4",
+          "reply": "f1g1",
+          "explain": "20...Nxd4+. The bishop on c4 now gives check."
+        },
+        {
+          "prompt": "Back again, with check.",
+          "move": "d4e2",
+          "reply": "g1f1",
+          "explain": "21...Ne2+. This back-and-forth is called a windmill."
+        },
+        {
+          "prompt": "Jump to c3 with check, attacking the rook on d1.",
+          "move": "e2c3",
+          "reply": "f1g1",
+          "explain": "22...Nc3+, attacking the rook on d1."
+        },
+        {
+          "prompt": "Take back the bishop that captured your queen.",
+          "move": "a7b6",
+          "explain": "23...axb6. Black has a rook, two bishops and a pawn for the queen, and White's king and rook are still tied up. Fischer mated 18 moves later."
+        }
+      ]
+    },
+    {
+      "id": "opera-game",
+      "type": "queen-sacrifices",
+      "title": "Morphy's Opera Game",
+      "summary": "Development wins: a queen sacrifice and mate.",
+      "game": {
+        "white": "Paul Morphy",
+        "black": "Duke Karl / Count Isouard",
+        "event": "Paris Opera",
+        "year": 1858
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "d7d6",
+        "d2d4",
+        "c8g4",
+        "d4e5",
+        "g4f3",
+        "d1f3",
+        "d6e5",
+        "f1c4",
+        "g8f6",
+        "f3b3",
+        "d8e7",
+        "b1c3",
+        "c7c6",
+        "c1g5",
+        "b7b5",
+        "c3b5",
+        "c6b5",
+        "c4b5",
+        "b8d7",
+        "e1c1",
+        "a8d8"
+      ],
+      "steps": [
+        {
+          "prompt": "Black's knight on d7 is pinned. Take it with the rook.",
+          "move": "d1d7",
+          "reply": "d8d7",
+          "explain": "13.Rxd7! Rxd7. Morphy gives up material to keep the pin on the d-file going."
+        },
+        {
+          "prompt": "Bring the other rook to the d-file.",
+          "move": "h1d1",
+          "reply": "e7e6",
+          "explain": "14.Rd1. Every white piece is now in play; Black's kingside pieces never moved."
+        },
+        {
+          "prompt": "Take on d7 with check.",
+          "move": "b5d7",
+          "reply": "f6d7",
+          "explain": "15.Bxd7+ Nxd7."
+        },
+        {
+          "prompt": "Sacrifice the queen to pull Black's knight off the d-file.",
+          "move": "b3b8",
+          "reply": "d7b8",
+          "explain": "16.Qb8+!! Nxb8 pulls the knight off d7, where it was blocking the d-file."
+        },
+        {
+          "prompt": "Mate.",
+          "move": "d1d8",
+          "explain": "17.Rd8#. Rook and bishop finish it. Morphy developed every piece; his opponents didn't.",
+          "mate": true
+        }
+      ]
+    },
+    {
+      "id": "immortal-game",
+      "type": "queen-sacrifices",
+      "title": "The Immortal Game",
+      "summary": "Give up both rooks and the queen, then mate.",
+      "game": {
+        "white": "Adolf Anderssen",
+        "black": "Lionel Kieseritzky",
+        "event": "London (casual game)",
+        "year": 1851
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "e2e4",
+        "e7e5",
+        "f2f4",
+        "e5f4",
+        "f1c4",
+        "d8h4",
+        "e1f1",
+        "b7b5",
+        "c4b5",
+        "g8f6",
+        "g1f3",
+        "h4h6",
+        "d2d3",
+        "f6h5",
+        "f3h4",
+        "h6g5",
+        "h4f5",
+        "c7c6",
+        "g2g4",
+        "h5f6",
+        "h1g1",
+        "c6b5",
+        "h2h4",
+        "g5g6",
+        "h4h5",
+        "g6g5",
+        "d1f3",
+        "f6g8",
+        "c1f4",
+        "g5f6",
+        "b1c3",
+        "f8c5",
+        "c3d5",
+        "f6b2"
+      ],
+      "steps": [
+        {
+          "prompt": "Your rook on g1 is attacked by the bishop. Ignore it: put your bishop on a square that cuts off Black's king.",
+          "move": "f4d6",
+          "reply": "c5g1",
+          "explain": "18.Bd6!! The bishop takes away f8 and e7 from the king. Black takes the rook on g1."
+        },
+        {
+          "prompt": "Block Black's queen from coming back to defend, even though your other rook will fall.",
+          "move": "e4e5",
+          "reply": "b2a1",
+          "explain": "19.e5! The pawn blocks the long diagonal, so Black's queen can't come back to defend g7. Black takes the second rook with check."
+        },
+        {
+          "prompt": "Get out of check.",
+          "move": "f1e2",
+          "reply": "b8a6",
+          "explain": "20.Ke2. White has only a queen, bishop and two knights left, but they all attack."
+        },
+        {
+          "prompt": "Check with a knight, taking a pawn.",
+          "move": "f5g7",
+          "reply": "e8d8",
+          "explain": "21.Nxg7+ Kd8."
+        },
+        {
+          "prompt": "Sacrifice the queen.",
+          "move": "f3f6",
+          "reply": "g8f6",
+          "explain": "22.Qf6+!! Nxf6 deflects the knight from guarding e7."
+        },
+        {
+          "prompt": "Mate with a bishop.",
+          "move": "d6e7",
+          "explain": "23.Be7#. Three minor pieces mate with Black's queen and two rooks watching.",
+          "mate": true
+        }
+      ]
+    },
+    {
+      "id": "legal-mate",
+      "type": "queen-sacrifices",
+      "title": "Légal's mate",
+      "summary": "Let them take your queen.",
+      "game": {
+        "white": "Kermur de Légal",
+        "black": "Saint Brie",
+        "event": "Paris",
+        "year": 1750
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "d7d6",
+        "f1c4",
+        "c8g4",
+        "b1c3",
+        "g7g6"
+      ],
+      "steps": [
+        {
+          "prompt": "Black's bishop pins your knight to your queen. Take the pawn anyway.",
+          "move": "f3e5",
+          "reply": "g4d1",
+          "explain": "5.Nxe5!! Black grabs the queen with ...Bxd1, falling into the trap."
+        },
+        {
+          "prompt": "Check the king with the bishop.",
+          "move": "c4f7",
+          "reply": "e8e7",
+          "explain": "6.Bxf7+ Ke7, the only move."
+        },
+        {
+          "prompt": "Mate with a knight.",
+          "move": "c3d5",
+          "explain": "7.Nd5#. Three minor pieces mate. If Black had played 5...dxe5 instead of taking the queen, White would just be a piece down.",
+          "mate": true
+        }
+      ]
+    },
+    {
+      "id": "evergreen-game",
+      "type": "discovered",
+      "title": "The Evergreen Game",
+      "summary": "A double check that ends the game.",
+      "game": {
+        "white": "Adolf Anderssen",
+        "black": "Jean Dufresne",
+        "event": "Berlin (casual game)",
+        "year": 1852
+      },
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "setup": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "f8c5",
+        "b2b4",
+        "c5b4",
+        "c2c3",
+        "b4a5",
+        "d2d4",
+        "e5d4",
+        "e1g1",
+        "d4d3",
+        "d1b3",
+        "d8f6",
+        "e4e5",
+        "f6g6",
+        "f1e1",
+        "g8e7",
+        "c1a3",
+        "b7b5",
+        "b3b5",
+        "a8b8",
+        "b5a4",
+        "a5b6",
+        "b1d2",
+        "c8b7",
+        "d2e4",
+        "g6f5",
+        "c4d3",
+        "f5h5",
+        "e4f6",
+        "g7f6",
+        "e5f6",
+        "h8g8"
+      ],
+      "steps": [
+        {
+          "prompt": "Black threatens mate on g2 and your knight on f3 is attacked. Anderssen ignored both. Bring your last piece in.",
+          "move": "a1d1",
+          "reply": "h5f3",
+          "explain": "19.Rad1!! Black takes the knight with the queen, threatening Qxg2#, but White moves first."
+        },
+        {
+          "prompt": "Check the king with a rook.",
+          "move": "e1e7",
+          "reply": "c6e7",
+          "explain": "20.Rxe7+! Nxe7 and the d-file is open to d7."
+        },
+        {
+          "prompt": "Sacrifice the queen.",
+          "move": "a4d7",
+          "reply": "e8d7",
+          "explain": "21.Qxd7+!! Kxd7 drags the king onto the d-file in front of your rook."
+        },
+        {
+          "prompt": "Move the bishop to give double check: from the bishop and the rook at once.",
+          "move": "d3f5",
+          "reply": "d7e8",
+          "explain": "22.Bf5+, double check, so the king must move. Ke8."
+        },
+        {
+          "prompt": "Check again with the bishop.",
+          "move": "f5d7",
+          "reply": "e8f8",
+          "explain": "23.Bd7+ Kf8."
+        },
+        {
+          "prompt": "Mate.",
+          "move": "a3e7",
+          "explain": "24.Bxe7#. A double check can only be answered by a king move, which is why it is the strongest discovered attack.",
+          "mate": true
+        }
+      ]
+    }
+  ]
+}

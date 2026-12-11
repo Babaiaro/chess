@@ -45,6 +45,18 @@ engine/test.sh        # perft + search, evaluation, notation, tree tracer and ap
 Modes: **Play vs engine** (either colour), **Analyze** (you move both sides; the engine analyzes continuously) and
 **Engine vs engine**. Arrows on the board show the engine's current top moves. Move by tapping or dragging pieces.
 
+### Learn
+
+The **Learn** button opens lessons grouped by type: **Openings**, **Tactics**, **Checkmates**, **Endgames** and
+**Strategy**, plus combinations from famous games by Tal, Fischer, Morphy and Anderssen, grouped as **Sacrifices**,
+**Queen sacrifices** and **Discovered attacks**. Those start from the real game position, and you find the master's moves. In each lesson you find the moves yourself on the board. A wrong move isn't played, **Hint** highlights the
+piece to move (press again to see the move), and after each right move you get an explanation and the opponent's reply.
+
+Lessons are plain data in `app/assets/lessons.json`. To add one, add an entry with a `type`, a start `fen` and a list of
+`steps` (`prompt`, `move` in UCI, optional `also` for equally good moves, `reply`, `explain`; `mate: true` accepts any
+checkmate; `best: true` asks the engine tests to confirm it's the engine's choice too). A new type only needs an entry in
+`types`. For a position from a real game, give the game's moves so far in `setup` (UCI) and the players in `game`.
+
 ## How it fits together
 
 ```
@@ -86,4 +98,6 @@ engine/src/main/java/com/insidechess/engine/
 `engine/test.sh` runs **perft**, which counts every legal move sequence to a fixed depth and compares the total with
 published reference numbers. It covers five standard test positions, including "Kiwipete", which exercises castling,
 en passant and promotions. Further tests check mate finding, tactics, evaluation symmetry, notation, the tree tracer,
-and the app bridge (position description, streaming search, stopping).
+and the app bridge (position description, streaming search, stopping). It then plays through every lesson in
+`app/assets/lessons.json` and fails if a move is illegal, a "mate" isn't checkmate, or a `best` move isn't what the
+engine would play.

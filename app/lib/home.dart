@@ -1,4 +1,4 @@
-// The app's only screen: the board, the controls and the four information tabs.
+// The main screen: the board, the controls and the four information tabs.
 //
 // This file owns the game (the start position plus the list of moves played)
 // and decides when the engine should think. It holds no chess rules: after
@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'board.dart';
 import 'engine.dart';
 import 'format.dart';
+import 'learn/learn_page.dart';
 import 'panels/common.dart';
 import 'panels/eval_panel.dart';
 import 'panels/moves_panel.dart';
@@ -331,6 +332,14 @@ class _HomePageState extends State<HomePage> {
     _drive();
   }
 
+  /// Opens the lessons. The engine stops while you're there and picks up again on return.
+  Future<void> _openLearn() async {
+    engine.stop();
+    _watchTimer?.cancel();
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LearnPage()));
+    if (mounted) _drive();
+  }
+
   /// Restarts analysis of the current position (Analyze mode).
   void _analyzeAgain() {
     final g = game;
@@ -407,6 +416,11 @@ class _HomePageState extends State<HomePage> {
       alignment: WrapAlignment.spaceBetween,
       children: [
         const Text('Inside the Chess Engine', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.school_outlined, size: 18),
+          label: const Text('Learn'),
+          onPressed: _openLearn,
+        ),
         Segmented<Mode>(
           options: const [
             (Mode.play, 'Play vs engine'),
