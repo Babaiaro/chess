@@ -8,6 +8,7 @@ import TreePanel from './ui/TreePanel';
 import { useEngine } from './ui/useEngine';
 import { formatScore, whiteScore } from './ui/format';
 import LearnPanel from './ui/LearnPanel';
+import { DEFAULT_LEVEL, LEVELS, levelById, pickMove } from './ui/levels';
 import { LEARN, type LearnGroup, type LearnItem } from './ui/learn';
 
 type Mode = 'play' | 'analyze' | 'watch';
@@ -32,6 +33,12 @@ export default function App() {
   const [watchPaused, setWatchPaused] = useState(false);
   const [fenInput, setFenInput] = useState('');
   const [fenError, setFenError] = useState('');
+  const [levelId, setLevelId] = useState(() => Number(localStorage.getItem('level')) || DEFAULT_LEVEL);
+  const level = levelById(levelId);
+  const changeLevel = (id: number) => {
+    setLevelId(id);
+    localStorage.setItem('level', String(id));
+  };
 
   const engine = useEngine();
 
@@ -79,7 +86,14 @@ export default function App() {
     }
     const req = { fen: startFen, moves, side: pos.side, maxDepth, multiPV };
     if (mode === 'play' && pos.side !== human) {
-      start({ ...req, timeMs }, (best) => best && play(best));
+      // The chosen level sets how deep the engine looks and how often it makes a deliberate mistake
+      start(
+        { ...req, maxDepth: level.maxDepth, timeMs: level.timeMs, multiPV: Math.max(level.candidates, multiPV) },
+        (best, info) => {
+          const mv = pickMove(info?.lines ?? [], level, best);
+          if (mv) play(mv);
+        },
+      );
     } else if (mode === 'analyze') {
       start({ ...req, timeMs: 60_000 });
     } else if (mode === 'watch' && !watchPaused) {
@@ -95,7 +109,7 @@ export default function App() {
       stop();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, mode, human, watchPaused, over]);
+  }, [pos, mode, human, watchPaused, over, levelId]);
 
   // ---- Board input
   const humanCanMove = !over && (mode === 'analyze' || (mode === 'play' && pos.side === human));
@@ -303,6 +317,13 @@ export default function App() {
               <select value={human} onChange={(e) => switchHuman(Number(e.target.value))}>
                 <option value={WHITE}>I play White</option>
                 <option value={BLACK}>I play Black</option>
+              </select>
+            )}
+            {mode === 'play' && (
+              <select value={levelId} onChange={(e) => changeLevel(Number(e.target.value))} title={level.about}>
+                {LEVELS.map((l) => (
+                  <option key={l.id} value={l.id}>Level {l.id}: {l.name}</option>
+                ))}
               </select>
             )}
             {mode === 'watch' && <button onClick={() => setWatchPaused(!watchPaused)}>{watchPaused ? 'Resume' : 'Pause'}</button>}

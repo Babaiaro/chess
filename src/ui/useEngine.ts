@@ -18,7 +18,7 @@ export interface EngineSearch {
 export function useEngine() {
   const worker = useRef<Worker | null>(null);
   const currentId = useRef(0);
-  const onDone = useRef<((best: string | null) => void) | null>(null);
+  const onDone = useRef<((best: string | null, info: WireInfo | null) => void) | null>(null);
   const [thinking, setThinking] = useState(false);
   const [info, setInfo] = useState<WireInfo | null>(null);
   const [depthLog, setDepthLog] = useState<WireInfo[]>([]);
@@ -39,7 +39,7 @@ export function useEngine() {
         setThinking(false);
         const cb = onDone.current;
         onDone.current = null;
-        cb?.(msg.bestMove);
+        cb?.(msg.bestMove, msg.info);
       }
     };
     worker.current = w;
@@ -62,7 +62,7 @@ export function useEngine() {
   }, [spawn]);
 
   const start = useCallback(
-    (s: EngineSearch, done?: (best: string | null) => void) => {
+    (s: EngineSearch, done?: (best: string | null, info: WireInfo | null) => void) => {
       stop();
       const id = ++currentId.current;
       onDone.current = done ?? null;
