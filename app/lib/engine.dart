@@ -104,6 +104,8 @@ class GameState {
 }
 
 class SearchLine {
+  const SearchLine({required this.score, this.mate, required this.pv, this.san = const []});
+
   SearchLine.fromMap(Map<Object?, Object?> m)
       : score = _int(m['score']),
         mate = m['mate'] == null ? null : _int(m['mate']),
@@ -278,7 +280,7 @@ class EngineController extends ChangeNotifier {
 
   late final StreamSubscription<Map<Object?, Object?>> _sub;
   int _currentId = 0;
-  void Function(String? best)? _onDone;
+  void Function(String? best, SearchInfo? info)? _onDone;
 
   bool thinking = false;
   SearchInfo? info;
@@ -301,11 +303,12 @@ class EngineController extends ChangeNotifier {
       final cb = _onDone;
       _onDone = null;
       notifyListeners();
-      cb?.call(msg['bestMove'] as String?);
+      cb?.call(msg['bestMove'] as String?, rawInfo != null ? info : null);
     }
   }
 
-  void start(EngineSearch s, [void Function(String? best)? done]) {
+  /// [done] gets the best move and the final search info (all candidate lines).
+  void start(EngineSearch s, [void Function(String? best, SearchInfo? info)? done]) {
     final id = ++_currentId;
     _onDone = done;
     info = null;
