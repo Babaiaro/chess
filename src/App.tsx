@@ -7,9 +7,11 @@ import EvalPanel, { type HeatMode } from './ui/EvalPanel';
 import TreePanel from './ui/TreePanel';
 import { useEngine } from './ui/useEngine';
 import { formatScore, whiteScore } from './ui/format';
+import LearnPanel from './ui/LearnPanel';
+import { LEARN, type LearnGroup, type LearnItem } from './ui/learn';
 
 type Mode = 'play' | 'analyze' | 'watch';
-type Tab = 'search' | 'eval' | 'tree' | 'moves';
+type Tab = 'search' | 'eval' | 'tree' | 'moves' | LearnGroup['id'];
 
 const ARROW_COLORS = ['rgba(255, 170, 0, 0.9)', 'rgba(80, 160, 255, 0.75)', 'rgba(80, 160, 255, 0.55)', 'rgba(80, 160, 255, 0.4)', 'rgba(80, 160, 255, 0.3)'];
 
@@ -142,6 +144,25 @@ export default function App() {
       newGame(fenInput.trim());
     } catch (e) {
       setFenError((e as Error).message);
+    }
+  };
+  // Learn tabs: set up an opening (moves from the start) or a position (FEN) on the board
+  const showLesson = (item: LearnItem) => {
+    const fen = item.fen ?? START_FEN;
+    const side = Position.fromFen(fen).side;
+    engine.reset();
+    setStartFen(fen);
+    setMoves(item.moves ?? []);
+    setSelected(-1);
+    setPromo(null);
+    setWatchPaused(false);
+    if (item.how === 'play') {
+      setMode('play');
+      setHuman(side);
+      setFlipped(side === BLACK);
+    } else {
+      setMode('analyze');
+      setFlipped(false);
     }
   };
   const switchMode = (m: Mode) => {
@@ -323,11 +344,18 @@ export default function App() {
             <button className={tab === 'tree' ? 'active' : ''} onClick={() => setTab('tree')}>Search tree</button>
             <button className={tab === 'moves' ? 'active' : ''} onClick={() => setTab('moves')}>Moves &amp; FEN</button>
           </nav>
+          <nav className="tabs learn-tabs">
+            <span className="learn-label">Learn</span>
+            {LEARN.map((g) => (
+              <button key={g.id} className={`learn-tab ${tab === g.id ? 'active' : ''}`} onClick={() => setTab(g.id)}>{g.tab}</button>
+            ))}
+          </nav>
           {tab === 'search' && (
             <SearchPanel info={infoIsForThisPos || !engine.thinking ? info : null} depthLog={engine.depthLog} thinking={engine.thinking} side={engine.searchSide} fullmove={pos.fullmove} />
           )}
           {tab === 'eval' && <EvalPanel ev={ev} heatMode={heatMode} setHeatMode={setHeatMode} />}
           {tab === 'tree' && <TreePanel pos={pos} />}
+          {LEARN.map((g) => tab === g.id && <LearnPanel key={g.id} group={g} onShow={showLesson} />)}
           {tab === 'moves' && (
             <div className="panel-body">
               <h3>Moves</h3>

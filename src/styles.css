@@ -120,8 +120,12 @@ main { display: grid; grid-template-columns: minmax(340px, 600px) minmax(0, 1fr)
 }
 .right > .panel-body { flex: 1; min-height: 0; overflow-y: auto; }
 @media (max-width: 1000px) { .right { height: 75vh; } }
-.tabs { flex-shrink: 0; display: flex; border-bottom: 1px solid var(--line); }
-.tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 12px; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs { flex-shrink: 0; display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1 1 auto; border: 0; border-radius: 0; background: transparent; padding: 10px 12px; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+/* Second row: the four Learn tabs */
+.learn-tabs { align-items: center; background: rgba(255, 170, 0, 0.04); }
+.learn-label { padding: 0 6px 0 16px; font-size: 12px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--accent); }
+.tabs button.learn-tab { padding: 8px 12px; }
 .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
 .panel-body { padding: 16px 20px 24px; }
 .panel-body h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin: 22px 0 6px; }
@@ -196,3 +200,13 @@ td { padding: 6px 8px; border-bottom: 1px solid rgba(46, 56, 69, 0.5); vertical-
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }
 
 footer { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: center; }
+
+/* ---------- learn tabs */
+.learn-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.learn-item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.learn-item p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.learn-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.learn-line { margin-left: 10px; font-family: ui-monospace, monospace; font-size: 13px; color: var(--accent); }
+.learn-item details { margin-top: 8px; font-size: 14px; }
+.learn-item summary { cursor: pointer; color: var(--blue); }
+.learn-item details p { color: var(--text); }
