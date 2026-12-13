@@ -211,6 +211,27 @@ public final class EngineTests {
       api.shutdown();
     });
 
+    // ---- Learn tabs (app/assets/learn.json; test.sh runs from engine/)
+    java.nio.file.Path learn = java.nio.file.Paths.get("../app/assets/learn.json");
+    test("learn: four tabs in order", () ->
+        eq(List.of("Openings", "Defenses", "Tactics", "Strategy & Endgame"), LessonCheck.tabs(learn)));
+    for (LessonCheck.Lesson l : LessonCheck.load(learn)) {
+      test("learn: " + l.name + " is legal", () -> {
+        Position p = Position.fromFen(l.fen);
+        check(p.legalMoves().size > 0, "no legal moves in the start position");
+        for (String u : l.moves) {
+          int m = p.parseUci(u);
+          check(m != 0, u + " is not legal");
+          p.makeMove(m);
+        }
+        if (l.key != null) check(p.parseUci(l.key) != 0, "key " + l.key + " is not legal");
+      });
+      if (l.key != null) {
+        test("learn: engine finds " + l.name + " key " + l.key, () ->
+            eq(l.key, moveToUci(best(l.fen, 6).bestMove)));
+      }
+    }
+
     System.out.printf("%n%d passed, %d failed%n", passed, failures.size());
     for (String f : failures) System.out.println("  " + f);
     System.exit(failures.isEmpty() ? 0 : 1);

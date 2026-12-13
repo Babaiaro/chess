@@ -19,8 +19,11 @@ import 'package:flutter/material.dart';
 import 'board.dart';
 import 'engine.dart';
 import 'format.dart';
+import 'learn.dart';
+import 'levels.dart';
 import 'panels/common.dart';
 import 'panels/eval_panel.dart';
+import 'panels/learn_panel.dart';
 import 'panels/moves_panel.dart';
 import 'panels/search_panel.dart';
 import 'panels/tree_panel.dart';
@@ -80,6 +83,15 @@ class _HomePageState extends State<HomePage> {
   int selected = -1;
   PanelTab tab = PanelTab.search;
 
+  /// The open Learn tab (a [LearnGroup.id]), shown instead of [tab]; null for none.
+  String? learnId;
+
+  /// The Learn tabs' content, loaded from assets/learn.json.
+  List<LearnGroup> learn = [];
+
+  /// Difficulty in "Play vs engine" mode (see levels.dart).
+  int levelId = defaultLevel;
+
   /// Which evaluation heatmap is painted on the board, if any.
   HeatMode heatMode = HeatMode.none;
 
@@ -117,6 +129,9 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     engine.addListener(_onEngine);
     _refresh();
+    loadLearn().then((l) {
+      if (mounted) setState(() => learn = l);
+    });
   }
 
   @override
@@ -183,13 +198,28 @@ class _HomePageState extends State<HomePage> {
           multiPV: multiPV,
         );
     // When the engine finishes thinking, it plays the move it found.
-    void onBest(String? best) {
+    void onBest(String? best, SearchInfo? info) {
       if (best != null) _play(best);
     }
 
     if (mode == Mode.play && g.side != human) {
-      // The engine's turn: think for the chosen time, then move.
-      engine.start(req(timeMs), onBest);
+      // The engine's turn. The chosen level sets how deep it looks and how
+      // often it makes a deliberate mistake.
+      final level = levelById(levelId);
+      engine.start(
+        EngineSearch(
+          fen: startFen,
+          moves: List.of(moves),
+          side: g.side,
+          maxDepth: level.maxDepth,
+          timeMs: level.timeMs,
+          multiPV: math.max(level.candidates, multiPV),
+        ),
+        (best, info) {
+          final mv = pickMove(info?.lines ?? const [], level, best);
+          if (mv != null) _play(mv);
+        },
+      );
     } else if (mode == Mode.analyze) {
       // Analyze for up to a minute and never move by itself.
       engine.start(req(60000));
@@ -314,6 +344,38 @@ class _HomePageState extends State<HomePage> {
       if (m == Mode.play) flipped = human == black;
     });
     _drive();
+  }
+
+  /// Changes the difficulty. If the engine is thinking, it starts again at the new level.
+  void _switchLevel(int id) {
+    setState(() => levelId = id);
+    _drive();
+  }
+
+  /// Learn tabs: sets up an opening (moves from the start) or a position (FEN)
+  /// on the board. Puzzles and checkmate drills are played against the engine.
+  Future<void> _showLesson(LearnItem item) async {
+    final fen = item.fen ?? initialFen;
+    engine.reset();
+    _watchTimer?.cancel();
+    // Which side is to move in the lesson's start position
+    final side = (await EngineChannel.describe(fen, const [])).side;
+    if (!mounted) return;
+    setState(() {
+      startFen = fen;
+      moves = List.of(item.moves);
+      selected = -1;
+      watchPaused = false;
+      if (item.play) {
+        mode = Mode.play;
+        human = side;
+        flipped = side == black;
+      } else {
+        mode = Mode.analyze;
+        flipped = false;
+      }
+    });
+    _refresh();
   }
 
   /// Changes which colour you play, and turns the board to match.
@@ -575,6 +637,19 @@ class _HomePageState extends State<HomePage> {
               if (v != null) _switchHuman(v);
             },
           ),
+        if (mode == Mode.play)
+          Tooltip(
+            message: levelById(levelId).about,
+            child: DropdownButton<int>(
+              value: levelId,
+              items: [
+                for (final l in levels) DropdownMenuItem(value: l.id, child: Text('Level ${l.id}: ${l.name}')),
+              ],
+              onChanged: (v) {
+                if (v != null) _switchLevel(v);
+              },
+            ),
+          ),
         if (mode == Mode.watch)
           OutlinedButton(onPressed: _toggleWatchPause, child: Text(watchPaused ? 'Resume' : 'Pause')),
         // Always shown in watch mode (just disabled when idle), so the button row never jumps between moves
@@ -626,7 +701,8 @@ class _HomePageState extends State<HomePage> {
             dense: true,
           ),
           const Text(
-            'Lower max depth = weaker engine. More lines = slower search (each extra line is a separate search).',
+            'Lower max depth = weaker engine. More lines = slower search (each extra line is a separate search). '
+            'In Play vs engine, the level sets how deep and how long the engine thinks.',
             style: hintStyle,
           ),
         ],
@@ -637,7 +713,10 @@ class _HomePageState extends State<HomePage> {
   /// The tab buttons and the selected tab's contents.
   Widget _rightPanel(GameState g) {
     final info = engine.info;
-    final Widget body = switch (tab) {
+    final group = learn.where((l) => l.id == learnId).firstOrNull;
+    final Widget body = group != null
+        ? LearnPanel(group: group, onShow: _showLesson)
+        : switch (tab) {
       PanelTab.search => SearchPanel(
           info: _infoIsForThisPos(g) || !engine.thinking ? info : null,
           depthLog: engine.depthLog,
@@ -652,7 +731,7 @@ class _HomePageState extends State<HomePage> {
         ),
       PanelTab.tree => TreePanel(startFen: startFen, moves: List.of(moves), fen: g.fen),
       PanelTab.moves => MovesPanel(game: g, onLoadFen: _newGame),
-    };
+          };
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -663,16 +742,35 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Segmented<PanelTab>(
+          Segmented<PanelTab?>(
             options: const [
               (PanelTab.search, 'Search'),
               (PanelTab.eval, 'Evaluation'),
               (PanelTab.tree, 'Search tree'),
               (PanelTab.moves, 'Moves & FEN'),
             ],
-            value: tab,
-            onChanged: (t) => setState(() => tab = t),
+            value: group == null ? tab : null,
+            onChanged: (t) => setState(() {
+              tab = t ?? tab;
+              learnId = null;
+            }),
           ),
+          if (learn.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 7, right: 8),
+                child: Text('Learn', style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+              Expanded(
+                child: Segmented<String?>(
+                  options: [for (final l in learn) (l.id, l.tab)],
+                  value: group?.id,
+                  onChanged: (id) => setState(() => learnId = id),
+                ),
+              ),
+            ]),
+          ],
           const SizedBox(height: 14),
           body,
           const SizedBox(height: 16),
