@@ -42,7 +42,7 @@ engine/test.sh        # perft + search, evaluation, notation, tree tracer and ap
 | **Search tree** | A fully recorded 1–3 ply alpha-beta search. Expand any move to see the replies, the [α, β] window, which move caused a **cutoff**, and how many sibling moves were **skipped** as a result. |
 | **Moves & FEN** | Move list in algebraic notation, FEN copy/load, and preset positions. |
 
-Modes: **Play vs engine** (either colour), **Analyze** (you move both sides; the engine analyzes continuously) and
+Modes: **Play vs engine** (either colour), **Play vs yourself** (you move both sides; the engine stays quiet), **Analyze** (you move both sides; the engine analyzes continuously) and
 **Engine vs engine**. Arrows on the board show the engine's current top moves. Move by tapping or dragging pieces.
 
 ## How it fits together

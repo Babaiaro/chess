@@ -33,7 +33,8 @@ import 'theme.dart';
 /// - play: you against the engine
 /// - analyze: you move both sides while the engine analyzes non-stop
 /// - watch: the engine plays both sides
-enum Mode { play, analyze, watch }
+/// - self: you play both sides yourself and the engine stays quiet
+enum Mode { play, self, analyze, watch }
 
 /// The information tabs on the right (or below the board on phones).
 enum PanelTab { search, eval, tree, moves }
@@ -239,7 +240,7 @@ class _HomePageState extends State<HomePage> {
   bool get _humanCanMove {
     final g = game;
     if (g == null || updating || g.over) return false;
-    return mode == Mode.analyze || (mode == Mode.play && g.side == human);
+    return mode == Mode.analyze || mode == Mode.self || (mode == Mode.play && g.side == human);
   }
 
   /// The legal moves from one square to another. Usually zero or one; four for
@@ -472,6 +473,7 @@ class _HomePageState extends State<HomePage> {
         Segmented<Mode>(
           options: const [
             (Mode.play, 'Play vs engine'),
+            (Mode.self, 'Play vs yourself'),
             (Mode.analyze, 'Analyze'),
             (Mode.watch, 'Engine vs engine'),
           ],
