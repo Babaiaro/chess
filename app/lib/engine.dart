@@ -1,9 +1,11 @@
-// Talks to the Java chess engine (engine/ at the repository root) through
-// Flutter platform channels. See android/.../MainActivity.java for the other end.
+// Talks to the Java chess engine (engine/ at the repository root): through Flutter platform
+// channels on Android (android/.../MainActivity.java), over HTTP elsewhere (WebServer.java).
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 const white = 0;
 const black = 1;
@@ -211,25 +213,23 @@ class TraceResult {
   final int score;
 }
 
-/// Thin wrapper over the platform channels.
+/// Talks to the engine. On Android it uses platform channels to MainActivity.java; everywhere
+/// else (browser, desktop) it uses HTTP to the local engine server, engine/.../WebServer.java,
+/// which serves the web build from the same address.
 class EngineChannel {
-  static const _methods = MethodChannel('insidechess/engine');
-  static const _events = EventChannel('insidechess/search');
+  static final _EngineTransport _t =
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android ? _PlatformTransport() : _HttpTransport();
 
-  static Stream<Map<Object?, Object?>>? _eventStream;
-
-  static Stream<Map<Object?, Object?>> get events =>
-      _eventStream ??= _events.receiveBroadcastStream().map(_map);
+  static Stream<Map<Object?, Object?>> get events => _t.events;
 
   static Future<GameState> describe(String fen, List<String> moves) async =>
-      GameState.fromMap(_map(await _methods.invokeMethod('describe', {'fen': fen, 'moves': moves})));
+      GameState.fromMap(_map(await _t.call('describe', {'fen': fen, 'moves': moves})));
 
   /// Null if the FEN is valid, otherwise the reason it isn't.
-  static Future<String?> validateFen(String fen) =>
-      _methods.invokeMethod<String>('validateFen', {'fen': fen});
+  static Future<String?> validateFen(String fen) async => await _t.call('validateFen', {'fen': fen}) as String?;
 
-  static Future<TraceResult> trace(String fen, List<String> moves, int depth) async => TraceResult.fromMap(
-      _map(await _methods.invokeMethod('trace', {'fen': fen, 'moves': moves, 'depth': depth})));
+  static Future<TraceResult> trace(String fen, List<String> moves, int depth) async =>
+      TraceResult.fromMap(_map(await _t.call('trace', {'fen': fen, 'moves': moves, 'depth': depth})));
 
   static Future<void> search({
     required int id,
@@ -239,7 +239,7 @@ class EngineChannel {
     required int timeMs,
     required int multiPV,
   }) async {
-    await _methods.invokeMethod<void>('search', {
+    await _t.call('search', {
       'id': id,
       'fen': fen,
       'moves': moves,
@@ -249,8 +249,81 @@ class EngineChannel {
     });
   }
 
-  static Future<void> stop() async => _methods.invokeMethod<void>('stop');
-  static Future<void> clear() async => _methods.invokeMethod<void>('clear');
+  static Future<void> stop() async => _t.call('stop');
+  static Future<void> clear() async => _t.call('clear');
+}
+
+abstract class _EngineTransport {
+  Stream<Map<Object?, Object?>> get events;
+  Future<Object?> call(String method, [Map<String, Object?> args = const {}]);
+}
+
+/// Android: MethodChannel calls and an EventChannel stream, answered by MainActivity.java.
+class _PlatformTransport implements _EngineTransport {
+  static const _methods = MethodChannel('insidechess/engine');
+  static const _eventChannel = EventChannel('insidechess/search');
+
+  @override
+  late final Stream<Map<Object?, Object?>> events = _eventChannel.receiveBroadcastStream().map(_map);
+
+  @override
+  Future<Object?> call(String method, [Map<String, Object?> args = const {}]) =>
+      _methods.invokeMethod<Object?>(method, args);
+}
+
+/// Browser and desktop: POST /api/<method> with JSON, and long-poll GET /api/events for search
+/// progress. In a browser the server is wherever the page came from; elsewhere localhost:8080.
+class _HttpTransport implements _EngineTransport {
+  _HttpTransport() : _base = kIsWeb ? Uri.base.resolve('/api/') : Uri.parse('http://localhost:8080/api/');
+
+  final Uri _base;
+  final _client = http.Client();
+  final _controller = StreamController<Map<Object?, Object?>>.broadcast();
+  bool _polling = false;
+  int _last = -1; // -1: not yet synced with the server's event counter
+
+  @override
+  Stream<Map<Object?, Object?>> get events {
+    if (!_polling) {
+      _polling = true;
+      _poll();
+    }
+    return _controller.stream;
+  }
+
+  Future<void> _poll() async {
+    while (true) {
+      try {
+        // The first request only learns the current counter, so old events aren't replayed.
+        final res = await _client.get(_base.resolve('events?after=$_last'));
+        final body = jsonDecode(res.body) as Map<String, Object?>;
+        final last = _int(body['last']);
+        if (_last >= 0) {
+          for (final e in _list(body['events'])) {
+            _controller.add(_map(e));
+          }
+        }
+        _last = last;
+      } catch (e) {
+        debugPrint('Engine server unreachable ($e); retrying');
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+    }
+  }
+
+  @override
+  Future<Object?> call(String method, [Map<String, Object?> args = const {}]) async {
+    final res = await _client.post(
+      _base.resolve(method),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(args),
+    );
+    final body = jsonDecode(res.body) as Map<String, Object?>;
+    if (res.statusCode != 200) {
+      throw PlatformException(code: 'engine', message: body['error'] as String?);
+    }
+    return body['result'];
+  }
 }
 
 /// A search request: the game so far plus search limits.

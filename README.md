@@ -27,6 +27,19 @@ The Android build compiles `engine/src/main/java` straight into the app (see `ap
 Flutter complains about missing Android project files, run `flutter create --platforms=android .` inside `app/`. It
 adds missing files and leaves the existing ones alone.
 
+### In a browser
+
+You need Flutter and a JDK (11 or newer). From the repository root:
+
+```bash
+./run-web.sh              # builds the web app, then serves it at http://localhost:8080
+./run-web.sh --no-build   # restart without rebuilding the Flutter app
+```
+
+On Android the engine runs inside the app. In a browser it runs in a small local Java server instead
+(`engine/src/server/java/.../WebServer.java`), which serves the web build and answers the same calls over
+HTTP. It listens only on this computer. Stop it with Ctrl+C.
+
 Engine tests need only a JDK (11 or newer):
 
 ```bash
