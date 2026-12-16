@@ -27,6 +27,39 @@ The Android build compiles `engine/src/main/java` straight into the app (see `ap
 Flutter complains about missing Android project files, run `flutter create --platforms=android .` inside `app/`. It
 adds missing files and leaves the existing ones alone.
 
+### In a browser
+
+You need Flutter and a JDK (11 or newer). From the repository root:
+
+```bash
+./run-web.sh              # builds the web app, then serves it at http://localhost:8080
+./run-web.sh --no-build   # restart without rebuilding the Flutter app
+```
+
+On Android the engine runs inside the app. In a browser it runs in a small local Java server instead
+(`engine/src/server/java/.../WebServer.java`), which serves the web build and answers the same calls over
+HTTP. It listens only on this computer. Stop it with Ctrl+C.
+
+### Play a friend online
+
+**Play online** lets two people play each other from different devices. The engine server hosts the
+game: it keeps the moves, checks that each one is legal and that it is the sender's turn, and passes
+it to the other player.
+
+1. Start the server so other devices can reach it: `HOST=0.0.0.0 ./run-web.sh`. It prints the
+   addresses to use, for example `http://192.168.1.20:8080/`.
+2. Open the app, choose **Play online**, pick a colour and press **Create game**.
+3. Press **Copy invite link** and send it to your friend, or tell them the five-letter game code
+   so they can type it under **Play online** and press **Join**.
+
+A friend on the same Wi-Fi can open the printed address. A friend somewhere else can't reach your
+computer directly. To play them, put the server behind a tunnel, such as
+`cloudflared tunnel --url http://localhost:8080`, `ngrok http 8080` or Tailscale, and send them
+the address the tunnel gives you.
+Anyone with that address can also use the engine, so stop the server when you're done.
+Games are kept in memory only: restarting the server ends them, and reloading the page gives up
+your seat. Online play needs the server, so it isn't in the Android app.
+
 Engine tests need only a JDK (11 or newer):
 
 ```bash
