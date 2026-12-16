@@ -1,0 +1,6 @@
+.git
+**/.DS_Store
+app/build
+app/.dart_tool
+engine/build
+**/*.log
