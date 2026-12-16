@@ -145,6 +145,12 @@ class _HomePageState extends State<HomePage> {
   /// The colour asked for when creating a game: "random", "white" or "black".
   String onlineColor = 'random';
 
+  /// The time control picked for a new online game (an index into [timeControls]).
+  int onlineTime = 4; // 10 min rapid
+
+  /// Redraws the clocks while one of them is running.
+  Timer? _clockTicker;
+
   /// True while a create or join request is on its way.
   bool onlineBusy = false;
   final _joinCode = TextEditingController();
@@ -170,6 +176,7 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _watchTimer?.cancel();
     _onlineSub?.cancel();
+    _clockTicker?.cancel();
     online?.close();
     _joinCode.dispose();
     engine.removeListener(_onEngine);
@@ -469,7 +476,7 @@ class _HomePageState extends State<HomePage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   /// Opens a new room on the server; your friend joins it with the code or link.
-  Future<void> _createOnline() => _enterOnline(() => OnlineGame.create(onlineColor));
+  Future<void> _createOnline() => _enterOnline(() => OnlineGame.create(onlineColor, timeControls[onlineTime]));
 
   /// Joins the room whose code is in the text field.
   Future<void> _joinOnline() async {
@@ -518,6 +525,20 @@ class _HomePageState extends State<HomePage> {
       }
     });
     if (!same) _refresh();
+    _tickClocks();
+  }
+
+  /// Keeps the clocks redrawing while one is running.
+  void _tickClocks() {
+    final running = online != null && (onlineState?.clock?.running ?? -1) >= 0;
+    if (!running) {
+      _clockTicker?.cancel();
+      _clockTicker = null;
+    } else {
+      _clockTicker ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   /// Stops following the online game (your seat stays taken on the server).
@@ -525,6 +546,8 @@ class _HomePageState extends State<HomePage> {
     _onlineSub?.cancel();
     _onlineSub = null;
     online?.close();
+    _clockTicker?.cancel();
+    _clockTicker = null;
     if (online == null && onlineState == null) return;
     setState(() {
       online = null;
@@ -710,6 +733,8 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(height: 8),
+        // Online games with a clock: the player at the top of the board has their clock above it.
+        if (_clockFor(flipped ? white : black) case final top?) ...[top, const SizedBox(height: 6)],
         // The board fills the width (up to 640 px), with the eval bar beside it.
         LayoutBuilder(builder: (context, c) {
           final boardSize = math.min(c.maxWidth - 24, 640.0);
@@ -745,11 +770,29 @@ class _HomePageState extends State<HomePage> {
             ],
           );
         }),
+        if (_clockFor(flipped ? black : white) case final bottom?) ...[const SizedBox(height: 6), bottom],
         const SizedBox(height: 12),
         _controls(g),
         const SizedBox(height: 12),
         _settings(),
       ],
+    );
+  }
+
+  /// The clock of [color] in an online game, or null when there is no clock to show.
+  Widget? _clockFor(int color) {
+    final o = online;
+    final clock = onlineState?.clock;
+    if (mode != Mode.online || o == null || clock == null) return null;
+    final name = color == white ? 'White' : 'Black';
+    return Padding(
+      padding: const EdgeInsets.only(left: 24), // line up with the board, past the eval bar
+      child: _ChessClock(
+        label: color == o.color ? '$name (you)' : '$name (friend)',
+        ms: clock.msLeft(color),
+        running: clock.running == color,
+        timeControl: clock.label,
+      ),
     );
   }
 
@@ -832,6 +875,14 @@ class _HomePageState extends State<HomePage> {
     final s = onlineState;
     if (o == null) {
       return [
+        DropdownButton<int>(
+          value: onlineTime,
+          items: [
+            for (var i = 0; i < timeControls.length; i++)
+              DropdownMenuItem(value: i, child: Text(timeControls[i].label)),
+          ],
+          onChanged: onlineBusy ? null : (v) => setState(() => onlineTime = v ?? onlineTime),
+        ),
         DropdownButton<String>(
           value: onlineColor,
           items: const [
@@ -987,6 +1038,54 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
     );
+  }
+}
+
+/// One player's clock: their name and the time they have left, lit up while it runs.
+class _ChessClock extends StatelessWidget {
+  const _ChessClock({required this.label, required this.ms, required this.running, required this.timeControl});
+
+  final String label;
+  final int ms;
+  final bool running;
+  final String timeControl;
+
+  /// "4:59" normally, "0:09.4" in the last 20 seconds.
+  static String format(int ms) {
+    final m = ms ~/ 60000;
+    final sec = (ms % 60000) ~/ 1000;
+    final base = '$m:${sec.toString().padLeft(2, '0')}';
+    return ms < 20000 ? '$base.${(ms % 1000) ~/ 100}' : base;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final low = ms < 20000;
+    final Color bg = running ? (low ? const Color(0xFFB3261E) : AppColors.accent) : AppColors.panel;
+    final Color fg = running ? const Color(0xFF101418) : (ms == 0 ? const Color(0xFFE57373) : AppColors.text);
+    return Row(children: [
+      Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(width: 8),
+      Text(timeControl, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+      const Spacer(),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: bg,
+          border: Border.all(color: AppColors.line),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          format(ms),
+          style: TextStyle(
+            color: fg,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
