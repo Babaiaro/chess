@@ -14,13 +14,16 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'board.dart';
 import 'engine.dart';
 import 'format.dart';
 import 'learn.dart';
 import 'levels.dart';
+import 'online.dart';
 import 'panels/common.dart';
 import 'panels/eval_panel.dart';
 import 'panels/learn_panel.dart';
@@ -34,7 +37,12 @@ import 'theme.dart';
 /// - analyze: you move both sides while the engine analyzes non-stop
 /// - watch: the engine plays both sides
 /// - self: you play both sides yourself and the engine stays quiet
-enum Mode { play, self, analyze, watch }
+/// - online: you play a friend on another device, through the engine server's game rooms
+enum Mode { play, self, online, analyze, watch }
+
+/// Online games need the engine server, so they exist wherever the app talks to it over HTTP
+/// (in a browser or on the desktop), not in the Android app, which runs the engine itself.
+final bool onlineAvailable = kIsWeb || defaultTargetPlatform != TargetPlatform.android;
 
 /// The information tabs on the right (or below the board on phones).
 enum PanelTab { search, eval, tree, moves }
@@ -125,6 +133,22 @@ class _HomePageState extends State<HomePage> {
   /// In engine-vs-engine mode, a short pause before each move so you can follow the game.
   Timer? _watchTimer;
 
+  // ---- Online games (Mode.online).
+
+  /// Your seat in an online game; null before you create or join one.
+  OnlineGame? online;
+
+  /// The online room as the server last described it.
+  OnlineState? onlineState;
+  StreamSubscription<OnlineState>? _onlineSub;
+
+  /// The colour asked for when creating a game: "random", "white" or "black".
+  String onlineColor = 'random';
+
+  /// True while a create or join request is on its way.
+  bool onlineBusy = false;
+  final _joinCode = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -133,11 +157,21 @@ class _HomePageState extends State<HomePage> {
     loadLearn().then((l) {
       if (mounted) setState(() => learn = l);
     });
+    // An invite link (…/?room=K7QXM) opens the app straight into that game.
+    final invited = kIsWeb ? Uri.base.queryParameters['room'] : null;
+    if (invited != null && invited.isNotEmpty) {
+      mode = Mode.online;
+      _joinCode.text = invited;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _joinOnline());
+    }
   }
 
   @override
   void dispose() {
     _watchTimer?.cancel();
+    _onlineSub?.cancel();
+    online?.close();
+    _joinCode.dispose();
     engine.removeListener(_onEngine);
     engine.stop();
     engine.dispose();
@@ -173,11 +207,22 @@ class _HomePageState extends State<HomePage> {
 
   /// Adds a move (from you or the engine) to the game, then updates the position.
   void _play(String uci) {
+    final ply = moves.length;
     setState(() {
       moves = [...moves, uci];
       selected = -1;
     });
     _refresh();
+    // Online, the server has the final say: if it refuses the move, go back to its game.
+    final o = online;
+    if (mode == Mode.online && o != null) {
+      o.move(uci, ply).catchError((Object e) {
+        if (!mounted || online != o) return;
+        _snack('Move not accepted: $e');
+        final s = onlineState;
+        if (s != null) _syncOnline(s, force: true);
+      });
+    }
   }
 
   /// Starts or stops the engine to suit the current position and mode.
@@ -240,6 +285,10 @@ class _HomePageState extends State<HomePage> {
   bool get _humanCanMove {
     final g = game;
     if (g == null || updating || g.over) return false;
+    if (mode == Mode.online) {
+      final s = onlineState;
+      return online != null && s != null && s.bothJoined && s.result.isEmpty && g.side == online!.color;
+    }
     return mode == Mode.analyze || mode == Mode.self || (mode == Mode.play && g.side == human);
   }
 
@@ -306,6 +355,10 @@ class _HomePageState extends State<HomePage> {
 
   /// Starts over from [fen]. Also clears the engine's memory of earlier positions.
   void _newGame([String fen = initialFen]) {
+    if (online != null) {
+      _snack('Leave the online game first.');
+      return;
+    }
     engine.reset();
     _watchTimer?.cancel();
     setState(() {
@@ -339,6 +392,7 @@ class _HomePageState extends State<HomePage> {
 
   /// Changes mode. In play mode the board turns so your colour is at the bottom.
   void _switchMode(Mode m) {
+    if (m != Mode.online) _leaveOnline();
     setState(() {
       mode = m;
       watchPaused = false;
@@ -357,6 +411,7 @@ class _HomePageState extends State<HomePage> {
   /// on the board. Puzzles and checkmate drills are played against the engine.
   Future<void> _showLesson(LearnItem item) async {
     final fen = item.fen ?? initialFen;
+    _leaveOnline();
     engine.reset();
     _watchTimer?.cancel();
     // Which side is to move in the lesson's start position
@@ -406,6 +461,90 @@ class _HomePageState extends State<HomePage> {
       timeMs: 60000,
       multiPV: multiPV,
     ));
+  }
+
+  // ------------------------------------------------------------------- online
+
+  void _snack(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  /// Opens a new room on the server; your friend joins it with the code or link.
+  Future<void> _createOnline() => _enterOnline(() => OnlineGame.create(onlineColor));
+
+  /// Joins the room whose code is in the text field.
+  Future<void> _joinOnline() async {
+    final code = _joinCode.text.trim();
+    if (code.isEmpty) return;
+    await _enterOnline(() => OnlineGame.join(code));
+  }
+
+  Future<void> _enterOnline(Future<OnlineGame> Function() connect) async {
+    setState(() => onlineBusy = true);
+    try {
+      final o = await connect();
+      if (!mounted || mode != Mode.online) {
+        o.close();
+        return;
+      }
+      engine.reset();
+      setState(() {
+        online = o;
+        onlineState = null;
+        flipped = o.color == black;
+        startFen = initialFen;
+        moves = [];
+        selected = -1;
+      });
+      _onlineSub = o.states.listen(_syncOnline);
+      _refresh();
+    } catch (e) {
+      if (mounted) _snack('$e');
+    } finally {
+      if (mounted) setState(() => onlineBusy = false);
+    }
+  }
+
+  /// A new state of the online room: take the server's moves if they differ from ours.
+  void _syncOnline(OnlineState s, {bool force = false}) {
+    final old = onlineState;
+    if (!force && old != null && s.version <= old.version) return; // an older answer arriving late
+    final same = s.startFen == startFen && listEquals(s.moves, moves);
+    setState(() {
+      onlineState = s;
+      if (!same) {
+        startFen = s.startFen;
+        moves = List.of(s.moves);
+        selected = -1;
+      }
+    });
+    if (!same) _refresh();
+  }
+
+  /// Stops following the online game (your seat stays taken on the server).
+  void _leaveOnline() {
+    _onlineSub?.cancel();
+    _onlineSub = null;
+    online?.close();
+    if (online == null && onlineState == null) return;
+    setState(() {
+      online = null;
+      onlineState = null;
+    });
+  }
+
+  Future<void> _resignOnline() async {
+    try {
+      await online?.resign();
+    } catch (e) {
+      if (mounted) _snack('$e');
+    }
+  }
+
+  Future<void> _copyInvite() async {
+    final o = online;
+    if (o == null) return;
+    await Clipboard.setData(ClipboardData(text: OnlineGame.inviteLink(o.room).toString()));
+    if (mounted) _snack('Invite link copied. Send it to your friend.');
   }
 
   // -------------------------------------------------------------------- build
@@ -471,9 +610,10 @@ class _HomePageState extends State<HomePage> {
       children: [
         const Text('Inside the Chess Engine', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         Segmented<Mode>(
-          options: const [
+          options: [
             (Mode.play, 'Play vs engine'),
             (Mode.self, 'Play vs yourself'),
+            if (onlineAvailable) (Mode.online, 'Play online'),
             (Mode.analyze, 'Analyze'),
             (Mode.watch, 'Engine vs engine'),
           ],
@@ -543,7 +683,9 @@ class _HomePageState extends State<HomePage> {
 
     final last = moves.isEmpty ? null : (uciFrom(moves.last), uciTo(moves.last));
 
-    final turnText = g.over
+    final turnText = mode == Mode.online
+        ? _onlineTurnText(g)
+        : g.over
         ? g.status
         : mode == Mode.watch
             ? '${g.side == white ? 'White' : 'Black'} (engine) to move${watchPaused ? ', paused' : ''}'
@@ -611,6 +753,21 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// The line above the board in an online game.
+  String _onlineTurnText(GameState g) {
+    final o = online;
+    final s = onlineState;
+    if (o == null) return 'Create a game, or join your friend\'s with their code';
+    if (s == null) return 'Connecting…';
+    if (s.result.isNotEmpty) return s.result;
+    if (g.over) return g.status;
+    if (!s.bothJoined) return 'Waiting for your friend to join game ${o.room}…';
+    final you = o.color == white ? 'White' : 'Black';
+    return g.side == o.color
+        ? 'Your move ($you)${g.inCheck ? ', in check' : ''}'
+        : 'Your friend is thinking…';
+  }
+
   /// Hyperbolic tangent (dart:math doesn't have one).
   static double _tanh(double x) {
     final e = math.exp(2 * x);
@@ -624,9 +781,12 @@ class _HomePageState extends State<HomePage> {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        OutlinedButton(onPressed: () => _newGame(startFen), child: const Text('Restart')),
-        OutlinedButton(onPressed: () => _newGame(), child: const Text('New game')),
-        OutlinedButton(onPressed: moves.isEmpty ? null : _undo, child: const Text('Undo')),
+        if (mode == Mode.online) ..._onlineControls(),
+        if (mode != Mode.online) ...[
+          OutlinedButton(onPressed: () => _newGame(startFen), child: const Text('Restart')),
+          OutlinedButton(onPressed: () => _newGame(), child: const Text('New game')),
+          OutlinedButton(onPressed: moves.isEmpty ? null : _undo, child: const Text('Undo')),
+        ],
         OutlinedButton(onPressed: () => setState(() => flipped = !flipped), child: const Text('Flip board')),
         if (mode == Mode.play)
           DropdownButton<int>(
@@ -664,6 +824,49 @@ class _HomePageState extends State<HomePage> {
           ),
       ],
     );
+  }
+
+  /// Online: create or join a game; once in one, its code, the invite link and resign.
+  List<Widget> _onlineControls() {
+    final o = online;
+    final s = onlineState;
+    if (o == null) {
+      return [
+        DropdownButton<String>(
+          value: onlineColor,
+          items: const [
+            DropdownMenuItem(value: 'random', child: Text('Random colour')),
+            DropdownMenuItem(value: 'white', child: Text('I play White')),
+            DropdownMenuItem(value: 'black', child: Text('I play Black')),
+          ],
+          onChanged: onlineBusy ? null : (v) => setState(() => onlineColor = v ?? onlineColor),
+        ),
+        FilledButton(onPressed: onlineBusy ? null : _createOnline, child: const Text('Create game')),
+        SizedBox(
+          width: 130,
+          child: TextField(
+            controller: _joinCode,
+            enabled: !onlineBusy,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(hintText: 'Game code', isDense: true),
+            onSubmitted: (_) => _joinOnline(),
+          ),
+        ),
+        OutlinedButton(onPressed: onlineBusy ? null : _joinOnline, child: const Text('Join')),
+      ];
+    }
+    return [
+      Tooltip(
+        message: 'Your friend types this code under Play online, or opens the invite link',
+        child: SelectableText('Game ${o.room}', style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      if (kIsWeb) FilledButton(onPressed: _copyInvite, child: const Text('Copy invite link')),
+      OutlinedButton(
+        onPressed: s != null && s.bothJoined && s.result.isEmpty ? _resignOnline : null,
+        child: const Text('Resign'),
+      ),
+      OutlinedButton(onPressed: _leaveOnline, child: const Text('Leave')),
+    ];
   }
 
   /// The sliders for think time, depth and number of lines.

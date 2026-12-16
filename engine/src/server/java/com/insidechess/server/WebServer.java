@@ -7,8 +7,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Array;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,10 +34,14 @@ import java.util.concurrent.Executors;
  *       {"error": "..."}.
  *   <li>GET /api/events?after=N: search events ("info", "done") numbered above N. Waits up to 20
  *       seconds for one to arrive (long polling). after=-1 returns the current number at once.
+ *   <li>/api/online/...: games between two people over the network (see {@link OnlineRooms}).
  *   <li>Anything else is a file from the Flutter web build folder given on the command line.
  * </ul>
  *
- * Usage: java -cp ... com.insidechess.server.WebServer [port] [web-folder]
+ * Usage: java -cp ... com.insidechess.server.WebServer [port] [web-folder] [host]
+ *
+ * <p>By default only this computer can connect. Give host 0.0.0.0 to let other devices on the
+ * network in (to play a friend online, for example).
  */
 public final class WebServer {
   private static final int KEEP_EVENTS = 500;
@@ -52,15 +58,38 @@ public final class WebServer {
   public static void main(String[] args) throws IOException {
     int port = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
     Path web = Paths.get(args.length > 1 ? args[1] : "app/build/web").toAbsolutePath().normalize();
+    String host = args.length > 2 ? args[2] : "";
     WebServer app = new WebServer(web);
-    // Only this computer can connect: the server is meant for local play.
-    HttpServer server =
-        HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
+    OnlineRooms online = new OnlineRooms();
+    // Unless a host is given, only this computer can connect.
+    InetSocketAddress addr =
+        host.isEmpty()
+            ? new InetSocketAddress(InetAddress.getLoopbackAddress(), port)
+            : new InetSocketAddress(host, port);
+    HttpServer server = HttpServer.create(addr, 0);
+    server.createContext("/api/online/", online::handle);
     server.createContext("/api/", app::handleApi);
     server.createContext("/", app::handleFile);
     server.setExecutor(Executors.newCachedThreadPool());
     server.start();
     System.out.println("Chess engine server: http://localhost:" + port + "/  (serving " + web + ")");
+    if (!host.isEmpty()) printNetworkAddresses(port);
+  }
+
+  /** Lists the addresses other devices on the network can use to reach this server. */
+  private static void printNetworkAddresses(int port) {
+    try {
+      for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+        if (!ni.isUp() || ni.isLoopback()) continue;
+        for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+          if (a instanceof Inet4Address) {
+            System.out.println("  on your network:  http://" + a.getHostAddress() + ":" + port + "/");
+          }
+        }
+      }
+    } catch (IOException e) {
+      // Only a convenience; the server runs anyway.
+    }
   }
 
   // ----------------------------------------------------------------------------------- API
@@ -180,7 +209,7 @@ public final class WebServer {
 
   // ------------------------------------------------------------------------------- helpers
 
-  private static void sendJson(HttpExchange ex, int status, Object body) throws IOException {
+  static void sendJson(HttpExchange ex, int status, Object body) throws IOException {
     send(ex, status, "application/json", Json.write(body).getBytes(StandardCharsets.UTF_8));
   }
 
@@ -193,25 +222,30 @@ public final class WebServer {
     }
   }
 
-  private static String readBody(HttpExchange ex) throws IOException {
+  static String readBody(HttpExchange ex) throws IOException {
     try (InputStream in = ex.getRequestBody()) {
       String s = new String(in.readAllBytes(), StandardCharsets.UTF_8);
       return s.isEmpty() ? "{}" : s;
     }
   }
 
-  private static long queryLong(HttpExchange ex, String name) { // missing: -1
+  static long queryLong(HttpExchange ex, String name) { // missing: -1
+    String v = queryString(ex, name);
+    return v == null ? -1 : Long.parseLong(v);
+  }
+
+  static String queryString(HttpExchange ex, String name) { // missing: null
     String q = ex.getRequestURI().getQuery();
     if (q != null) {
       for (String part : q.split("&")) {
-        if (part.startsWith(name + "=")) return Long.parseLong(part.substring(name.length() + 1));
+        if (part.startsWith(name + "=")) return part.substring(name.length() + 1);
       }
     }
-    return -1;
+    return null;
   }
 
   @SuppressWarnings("unchecked")
-  private static Map<String, Object> asMap(Object o) {
+  static Map<String, Object> asMap(Object o) {
     if (!(o instanceof Map)) throw new IllegalArgumentException("expected a JSON object");
     return (Map<String, Object>) o;
   }
