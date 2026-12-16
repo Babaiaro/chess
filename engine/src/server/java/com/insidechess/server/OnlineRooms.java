@@ -18,8 +18,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * colour, and only on its turn.
  *
  * <ul>
- *   <li>POST /api/online/create {"color": "white"|"black"|"random"}: opens a room. Reply: the
- *       room code, your seat token and your colour.
+ *   <li>POST /api/online/create {"color": "white"|"black"|"random", "minutes": m, "increment": s}:
+ *       opens a room. minutes 0 (or missing) means no clock; otherwise each player has m minutes,
+ *       plus s seconds after each of their moves. Reply: the room code, your seat token and your
+ *       colour.
  *   <li>POST /api/online/join {"room": "ABCDE"}: takes the free seat. Same reply.
  *   <li>POST /api/online/move {"room", "token", "move": "e2e4", "ply": n}: plays a move. ply is
  *       the number of moves played before it, so a duplicate or stale move is refused.
@@ -30,6 +32,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * Every reply is {"result": ...} or {"error": "..."}. Rooms live in memory and are dropped after
  * a day without activity.
+ *
+ * <p>The server keeps the official clocks. White's clock starts when the second player joins.
+ * A player whose time runs out loses, whether or not anyone moves: a waiting long poll wakes up
+ * at that moment, so both players hear about it.
  */
 final class OnlineRooms {
   private static final String CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
@@ -49,8 +55,44 @@ final class OnlineRooms {
     long version = 0;
     long touched = System.currentTimeMillis();
 
-    Room(String code) {
+    // The clock: increment < 0 means the game has none.
+    final long incrementMs;
+    final long initialMs;
+    final long[] leftMs = new long[2]; // time left at turnStarted, [white, black]
+    long turnStarted; // when the side to move started thinking
+
+    Room(String code, long initialMs, long incrementMs) {
       this.code = code;
+      this.initialMs = initialMs;
+      this.incrementMs = incrementMs;
+      leftMs[0] = leftMs[1] = initialMs;
+    }
+
+    boolean hasClock() {
+      return incrementMs >= 0;
+    }
+
+    int sideToMove() {
+      return moves.size() % 2; // games start from the normal position, so White moves first
+    }
+
+    /** The colour whose clock is ticking, or -1. */
+    int running() {
+      return hasClock() && tokens[0] != null && tokens[1] != null && result.isEmpty() ? sideToMove() : -1;
+    }
+
+    long timeLeft(int color, long now) {
+      return running() == color ? leftMs[color] - (now - turnStarted) : leftMs[color];
+    }
+
+    /** Ends the game if the side to move has run out of time. */
+    void checkFlag(long now) {
+      int c = running();
+      if (c >= 0 && timeLeft(c, now) <= 0) {
+        leftMs[c] = 0;
+        result = (c == 0 ? "White" : "Black") + " ran out of time: " + (c == 0 ? "Black" : "White") + " wins";
+        changed();
+      }
     }
 
     int colorOf(String token) {
@@ -73,6 +115,16 @@ final class OnlineRooms {
       s.put("whiteJoined", tokens[0] != null);
       s.put("blackJoined", tokens[1] != null);
       s.put("result", result);
+      if (hasClock()) {
+        long now = System.currentTimeMillis();
+        Map<String, Object> clock = new LinkedHashMap<>();
+        clock.put("initialMs", initialMs);
+        clock.put("incrementMs", incrementMs);
+        clock.put("whiteMs", Math.max(0, timeLeft(0, now)));
+        clock.put("blackMs", Math.max(0, timeLeft(1, now)));
+        clock.put("running", running());
+        s.put("clock", clock);
+      }
       return s;
     }
   }
@@ -89,7 +141,7 @@ final class OnlineRooms {
       } else {
         Map<String, Object> a = WebServer.asMap(WebServer.Json.parse(WebServer.readBody(ex)));
         switch (method) {
-          case "create": result = create(str(a, "color")); break;
+          case "create": result = create(str(a, "color"), a.get("minutes"), a.get("increment")); break;
           case "join": result = join(str(a, "room")); break;
           case "move": result = move(str(a, "room"), str(a, "token"), str(a, "move"), a.get("ply")); break;
           case "resign": result = resign(str(a, "room"), str(a, "token")); break;
@@ -108,7 +160,13 @@ final class OnlineRooms {
 
   // ------------------------------------------------------------------------------ actions
 
-  private Map<String, Object> create(String color) {
+  private Map<String, Object> create(String color, Object minutes, Object increment) {
+    double min = minutes instanceof Number ? ((Number) minutes).doubleValue() : 0;
+    long inc = increment instanceof Number ? ((Number) increment).longValue() : 0;
+    if (min < 0 || min > 180) throw new IllegalArgumentException("Minutes must be between 0 and 180");
+    if (inc < 0 || inc > 60) throw new IllegalArgumentException("Increment must be between 0 and 60 seconds");
+    long initialMs = Math.round(min * 60_000);
+    long incrementMs = initialMs == 0 ? -1 : inc * 1000;
     dropIdleRooms();
     if (rooms.size() >= MAX_ROOMS) throw new IllegalStateException("Too many open games; try later");
     int c;
@@ -117,7 +175,7 @@ final class OnlineRooms {
     else c = random.nextInt(2);
     Room room;
     do {
-      room = new Room(randomCode());
+      room = new Room(randomCode(), initialMs, incrementMs);
     } while (rooms.putIfAbsent(room.code, room) != null);
     synchronized (room) {
       room.tokens[c] = randomToken();
@@ -132,6 +190,7 @@ final class OnlineRooms {
       int free = room.tokens[0] == null ? 0 : room.tokens[1] == null ? 1 : -1;
       if (free < 0) throw new IllegalStateException("This game already has two players");
       room.tokens[free] = randomToken();
+      room.turnStarted = System.currentTimeMillis(); // both seats taken: White's clock starts
       room.changed();
       return seat(room, free);
     }
@@ -141,6 +200,8 @@ final class OnlineRooms {
     Room room = room(code);
     synchronized (room) {
       int me = room.colorOf(token);
+      long now = System.currentTimeMillis();
+      room.checkFlag(now);
       if (!room.result.isEmpty()) throw new IllegalStateException("The game is over");
       if (room.tokens[0] == null || room.tokens[1] == null) {
         throw new IllegalStateException("Wait for your opponent to join");
@@ -151,6 +212,10 @@ final class OnlineRooms {
       Map<String, Object> pos = EngineApi.describe(START_FEN, room.moves);
       if (((Number) pos.get("side")).intValue() != me) throw new IllegalStateException("Not your turn");
       if (!((List<?>) pos.get("legal")).contains(uci)) throw new IllegalArgumentException("Illegal move " + uci);
+      if (room.running() == me) {
+        room.leftMs[me] = room.timeLeft(me, now) + room.incrementMs;
+        room.turnStarted = now;
+      }
       room.moves.add(uci);
       room.result = (String) EngineApi.describe(START_FEN, room.moves).get("status");
       room.changed();
@@ -162,7 +227,11 @@ final class OnlineRooms {
     Room room = room(code);
     synchronized (room) {
       int me = room.colorOf(token);
+      long now = System.currentTimeMillis();
+      room.checkFlag(now);
       if (room.result.isEmpty()) {
+        room.leftMs[0] = room.timeLeft(0, now); // stop the clocks where they are
+        room.leftMs[1] = room.timeLeft(1, now);
         room.result = (me == 0 ? "White" : "Black") + " resigned: " + (me == 0 ? "Black" : "White") + " wins";
         room.changed();
       }
@@ -174,10 +243,15 @@ final class OnlineRooms {
     Room room = room(code);
     synchronized (room) {
       long deadline = System.currentTimeMillis() + 20_000;
-      while (after >= 0 && room.version <= after) {
-        long left = deadline - System.currentTimeMillis();
-        if (left <= 0) break;
-        room.wait(left);
+      while (true) {
+        long now = System.currentTimeMillis();
+        room.checkFlag(now);
+        if (after < 0 || room.version > after || now >= deadline) break;
+        // Wake up when the poll times out, or when the side to move runs out of time.
+        long wait = deadline - now;
+        int c = room.running();
+        if (c >= 0) wait = Math.min(wait, Math.max(1, room.timeLeft(c, now)));
+        room.wait(wait);
       }
       return room.state();
     }

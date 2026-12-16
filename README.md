@@ -48,7 +48,9 @@ it to the other player.
 
 1. Start the server so other devices can reach it: `HOST=0.0.0.0 ./run-web.sh`. It prints the
    addresses to use, for example `http://192.168.1.20:8080/`.
-2. Open the app, choose **Play online**, pick a colour and press **Create game**.
+2. Open the app, choose **Play online**, pick a time control and a colour, and press **Create game**.
+   With a clock, White's time starts running when your friend joins, the increment is added after
+   each move, and whoever runs out of time loses. The server keeps the official time.
 3. Press **Copy invite link** and send it to your friend, or tell them the five-letter game code
    so they can type it under **Play online** and press **Join**.
 

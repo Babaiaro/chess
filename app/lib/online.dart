@@ -8,6 +8,61 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+/// The game's clock as the server reported it.
+class OnlineClock {
+  OnlineClock.fromJson(Map<String, Object?> m)
+      : initialMs = (m['initialMs'] as num).toInt(),
+        incrementMs = (m['incrementMs'] as num).toInt(),
+        whiteMs = (m['whiteMs'] as num).toInt(),
+        blackMs = (m['blackMs'] as num).toInt(),
+        running = (m['running'] as num).toInt();
+
+  final int initialMs;
+  final int incrementMs;
+
+  /// Time left for each side when this state was received.
+  final int whiteMs;
+  final int blackMs;
+
+  /// The colour whose clock is ticking, or -1.
+  final int running;
+
+  /// When this state arrived; the running clock counts down from here.
+  final DateTime received = DateTime.now();
+
+  /// Time left for [color] right now, as best this device can tell (the server decides).
+  int msLeft(int color) {
+    final base = color == 0 ? whiteMs : blackMs;
+    if (running != color) return base;
+    return (base - DateTime.now().difference(received).inMilliseconds).clamp(0, base);
+  }
+
+  /// "5+3", "10 min".
+  String get label {
+    final min = initialMs / 60000;
+    final m = min == min.roundToDouble() ? '${min.round()}' : min.toStringAsFixed(1);
+    return incrementMs > 0 ? '$m+${incrementMs ~/ 1000}' : '$m min';
+  }
+}
+
+/// A time control to pick when creating a game: [minutes] each, plus [increment] seconds per move.
+class TimeControl {
+  const TimeControl(this.minutes, this.increment, this.label);
+  final int minutes;
+  final int increment;
+  final String label;
+}
+
+const timeControls = [
+  TimeControl(0, 0, 'No clock'),
+  TimeControl(3, 2, '3 + 2 blitz'),
+  TimeControl(5, 0, '5 min blitz'),
+  TimeControl(5, 3, '5 + 3 blitz'),
+  TimeControl(10, 0, '10 min rapid'),
+  TimeControl(15, 10, '15 + 10 rapid'),
+  TimeControl(30, 0, '30 min'),
+];
+
 /// The room as the server last described it.
 class OnlineState {
   OnlineState.fromJson(Map<String, Object?> m)
@@ -17,7 +72,8 @@ class OnlineState {
         moves = (m['moves'] as List<Object?>).cast<String>(),
         whiteJoined = m['whiteJoined'] as bool,
         blackJoined = m['blackJoined'] as bool,
-        result = m['result'] as String;
+        result = m['result'] as String,
+        clock = m['clock'] == null ? null : OnlineClock.fromJson(m['clock'] as Map<String, Object?>);
 
   final String room;
   final int version;
@@ -28,6 +84,9 @@ class OnlineState {
 
   /// Non-empty once the game is over ("Checkmate: White wins", "Black resigned: ...").
   final String result;
+
+  /// Null when the game has no clock.
+  final OnlineClock? clock;
 
   bool get bothJoined => whiteJoined && blackJoined;
 }
@@ -58,7 +117,11 @@ class OnlineGame {
       Uri.base.removeFragment().replace(queryParameters: {'room': room});
 
   /// Opens a new room. [color] is "white", "black" or "random".
-  static Future<OnlineGame> create(String color) async => _seat(await _post('create', {'color': color}));
+  static Future<OnlineGame> create(String color, TimeControl tc) async => _seat(await _post('create', {
+        'color': color,
+        'minutes': tc.minutes,
+        'increment': tc.increment,
+      }));
 
   /// Takes the free seat in someone's room.
   static Future<OnlineGame> join(String room) async => _seat(await _post('join', {'room': room.trim()}));
