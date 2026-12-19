@@ -85,7 +85,7 @@ class SearchPanel extends StatelessWidget {
           ],
         ),
         const SectionTitle('Candidate lines'),
-        const Text('The best sequences found so far, for both sides. Line 1 is what the engine will play.',
+        Text('The best sequences found so far, for both sides. Line 1 is what the engine will play.',
             style: hintStyle),
         const SizedBox(height: 6),
         for (var i = 0; i < info.lines.length; i++)
@@ -111,7 +111,7 @@ class SearchPanel extends StatelessWidget {
             ),
           ),
         const SectionTitle('Iterative deepening'),
-        const Text(
+        Text(
           'The engine searches 1 move ahead, then 2, then 3… Each depth costs several times more nodes than the '
           'last; that growth rate is the effective branching factor. Good move ordering keeps it small.',
           style: hintStyle,
@@ -226,7 +226,7 @@ class _Stat extends StatelessWidget {
           Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
           const SizedBox(height: 4),
-          Text(note, style: const TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.35)),
+          Text(note, style: TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.35)),
         ],
       ),
     );

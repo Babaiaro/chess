@@ -41,7 +41,7 @@ class TableHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+        child: Text(text, style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
       );
 }
 

@@ -60,9 +60,9 @@ class _MovesPanelState extends State<MovesPanel> {
       final ply = i + (g.startSide == black ? 1 : 0);
       final num = g.startFullmove + ply ~/ 2;
       if (ply % 2 == 0) {
-        spans.add(TextSpan(text: '$num. ', style: const TextStyle(color: AppColors.muted)));
+        spans.add(TextSpan(text: '$num. ', style: TextStyle(color: AppColors.muted)));
       } else if (i == 0) {
-        spans.add(TextSpan(text: '$num… ', style: const TextStyle(color: AppColors.muted)));
+        spans.add(TextSpan(text: '$num… ', style: TextStyle(color: AppColors.muted)));
       }
       spans.add(TextSpan(text: '${g.san[i]}  ', style: const TextStyle(fontWeight: FontWeight.w600)));
     }
@@ -73,11 +73,11 @@ class _MovesPanelState extends State<MovesPanel> {
         const Text('Moves', style: headingStyle),
         const SizedBox(height: 6),
         if (g.san.isEmpty)
-          const Text('No moves yet.', style: mutedStyle)
+          Text('No moves yet.', style: mutedStyle)
         else
           Text.rich(TextSpan(children: spans), style: const TextStyle(height: 1.6)),
         const SectionTitle('Position (FEN)'),
-        const Text(
+        Text(
           'FEN is a one-line text description of a chess position. Paste one to set up any position.',
           style: hintStyle,
         ),
@@ -114,7 +114,7 @@ class _MovesPanelState extends State<MovesPanel> {
         if (_fenError.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(_fenError, style: const TextStyle(color: AppColors.neg)),
+            child: Text(_fenError, style: TextStyle(color: AppColors.neg)),
           ),
         const SectionTitle('Try these'),
         Wrap(

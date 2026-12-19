@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'appearance.dart';
 import 'engine.dart';
 import 'theme.dart';
 
@@ -29,34 +30,81 @@ class BoardArrow {
 // the text form, so platforms don't swap in a coloured emoji pawn.
 const _glyphs = ['', '♟︎', '♞︎', '♝︎', '♜︎', '♛︎', '♚︎'];
 
-/// Draws a chess piece glyph with an outline so both colours read on both square colours.
+// Outline glyphs, drawn on top of a white filled glyph for the Diagram style.
+const _hollowGlyphs = ['', '♙︎', '♘︎', '♗︎', '♖︎', '♕︎', '♔︎'];
+const _letters = ['', 'P', 'N', 'B', 'R', 'Q', 'K'];
+
+/// Draws a chess piece in the style picked under Appearance (see [PieceStyle]).
 class PieceGlyph extends StatelessWidget {
-  const PieceGlyph({super.key, required this.piece, required this.size});
+  const PieceGlyph({super.key, required this.piece, required this.size, this.style});
 
   final int piece;
   final double size;
 
+  /// Overrides the chosen style, for the previews in the Appearance dialog.
+  final PieceStyle? style;
+
   @override
   Widget build(BuildContext context) {
     final isWhite = pieceColor(piece) == white;
-    final glyph = _glyphs[pieceType(piece)];
+    final type = pieceType(piece);
     final base = TextStyle(fontSize: size, height: 1.0);
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Text(
-          glyph,
-          style: base.copyWith(
-            foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = size * 0.07
-              ..strokeJoin = StrokeJoin.round
-              ..color = isWhite ? const Color(0xFF2A2A2A) : const Color(0xCCF0F0F0),
+    switch (style ?? appearance.pieces) {
+      case PieceStyle.classic:
+        // Solid shapes with an outline so both colours read on both square colours.
+        final glyph = _glyphs[type];
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Text(
+              glyph,
+              style: base.copyWith(
+                foreground: Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = size * 0.07
+                  ..strokeJoin = StrokeJoin.round
+                  ..color = isWhite ? const Color(0xFF2A2A2A) : const Color(0xCCF0F0F0),
+              ),
+            ),
+            Text(glyph, style: base.copyWith(color: isWhite ? Colors.white : const Color(0xFF1C1C1C))),
+          ],
+        );
+      case PieceStyle.diagram:
+        // White: a white silhouette under the black outline glyph. Black: solid black.
+        if (!isWhite) return Text(_glyphs[type], style: base.copyWith(color: const Color(0xFF111111)));
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Text(_glyphs[type], style: base.copyWith(color: Colors.white)),
+            Text(_hollowGlyphs[type], style: base.copyWith(color: const Color(0xFF111111))),
+          ],
+        );
+      case PieceStyle.letters:
+        final d = size * 0.86;
+        return Container(
+          width: d,
+          height: d,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isWhite ? const Color(0xFFF7F7F7) : const Color(0xFF222222),
+            border: Border.all(
+              color: isWhite ? const Color(0xFF2A2A2A) : const Color(0xFFBBBBBB),
+              width: size * 0.04,
+            ),
+            boxShadow: [BoxShadow(color: const Color(0x55000000), blurRadius: size * 0.06, offset: Offset(0, size * 0.03))],
           ),
-        ),
-        Text(glyph, style: base.copyWith(color: isWhite ? Colors.white : const Color(0xFF1C1C1C))),
-      ],
-    );
+          child: Text(
+            _letters[type],
+            style: TextStyle(
+              fontSize: size * 0.5,
+              height: 1.0,
+              fontWeight: FontWeight.w800,
+              color: isWhite ? const Color(0xFF1C1C1C) : const Color(0xFFF2F2F2),
+            ),
+          ),
+        );
+    }
   }
 }
 
@@ -161,7 +209,7 @@ class _ChessBoardState extends State<ChessBoard> {
         final last = widget.lastMove;
         final h = widget.heat?[i] ?? 0;
         final label = widget.heatLabels?[i];
-        final isTarget = widget.targets.contains(i);
+        final isTarget = appearance.legalMoves && widget.targets.contains(i);
 
         // Each square is a stack of layers, bottom to top: square colour,
         // selection/last-move highlight, check glow, heatmap, labels,
@@ -169,7 +217,7 @@ class _ChessBoardState extends State<ChessBoard> {
         Color? overlay;
         if (i == widget.selected) {
           overlay = const Color(0x8CFFD54F);
-        } else if (last != null && (i == last.$1 || i == last.$2)) {
+        } else if (appearance.lastMove && last != null && (i == last.$1 || i == last.$2)) {
           overlay = const Color(0x59FFD54F);
         }
 
@@ -202,13 +250,13 @@ class _ChessBoardState extends State<ChessBoard> {
                       style: TextStyle(
                           fontSize: sq * 0.2, fontWeight: FontWeight.w700, color: const Color(0xFF111111))),
                 ),
-              if (widget.flipped ? file == 7 : file == 0)
+              if (appearance.coordinates && (widget.flipped ? file == 7 : file == 0))
                 Positioned(
                   left: sq * 0.05,
                   top: sq * 0.02,
                   child: Text('${rank + 1}', style: _coordStyle(sq, light)),
                 ),
-              if (widget.flipped ? rank == 7 : rank == 0)
+              if (appearance.coordinates && (widget.flipped ? rank == 7 : rank == 0))
                 Positioned(
                   right: sq * 0.06,
                   bottom: sq * 0.01,

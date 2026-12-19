@@ -80,6 +80,10 @@ engine/test.sh        # perft + search, evaluation, notation, tree tracer and ap
 Modes: **Play vs engine** (either colour), **Play vs yourself** (you move both sides; the engine stays quiet), **Analyze** (you move both sides; the engine analyzes continuously) and
 **Engine vs engine**. Arrows on the board show the engine's current top moves. Move by tapping or dragging pieces.
 
+**Appearance** (the palette button next to the title) switches between dark and light colours, and lets you pick
+the board colours, the piece style (Classic, Diagram or Letters) and whether to show coordinates, legal-move hints
+and the last-move highlight. Your choices are saved on the device.
+
 ## How it fits together
 
 ```

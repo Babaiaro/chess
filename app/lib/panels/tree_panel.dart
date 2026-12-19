@@ -17,9 +17,9 @@ String _fmt(int v) {
   return fmtPawns(v);
 }
 
-const _cutoffColor = AppColors.neg;
-const _skippedColor = AppColors.muted;
-const _bestColor = AppColors.pos;
+Color get _cutoffColor => AppColors.neg;
+Color get _skippedColor => AppColors.muted;
+Color get _bestColor => AppColors.pos;
 
 /// The "Search tree" tab: runs a small alpha-beta search (1 to 3 half-moves)
 /// that records every move it looks at, and shows it as an expandable tree.
@@ -102,7 +102,7 @@ class _TreePanelState extends State<TreePanel> {
             const TextSpan(
                 text: ' it had to beat: α is the best score the mover is already guaranteed, β is the most the '
                     'opponent will allow. When a move reaches β it is a '),
-            const TextSpan(text: 'cutoff', style: TextStyle(color: _cutoffColor, fontWeight: FontWeight.w700)),
+            TextSpan(text: 'cutoff', style: TextStyle(color: _cutoffColor, fontWeight: FontWeight.w700)),
             const TextSpan(text: ': the opponent would avoid this line, so the remaining moves are '),
             const TextSpan(text: 'skipped', style: TextStyle(fontWeight: FontWeight.w700)),
             const TextSpan(text: ' without being searched.'),
@@ -127,10 +127,10 @@ class _TreePanelState extends State<TreePanel> {
               onPressed: _running ? null : _run,
               child: Text(_running ? 'Tracing…' : 'Trace this position'),
             ),
-            if (stale) const Text('The board changed. Trace again.', style: mutedStyle),
+            if (stale) Text('The board changed. Trace again.', style: mutedStyle),
           ],
         ),
-        if (_error != null) Text(_error!, style: const TextStyle(color: AppColors.neg)),
+        if (_error != null) Text(_error!, style: TextStyle(color: AppColors.neg)),
         if (result != null && !stale) ...[
           const SizedBox(height: 10),
           Wrap(spacing: 14, runSpacing: 4, children: [
@@ -138,7 +138,7 @@ class _TreePanelState extends State<TreePanel> {
             KeyValue('Nodes visited', fmtInt(result.nodes)),
             KeyValue('Cutoffs', '$_cutoffs'),
             KeyValue('Moves skipped', fmtInt(_skipped)),
-            if (result.truncated) const Text('(node limit reached)', style: mutedStyle),
+            if (result.truncated) Text('(node limit reached)', style: mutedStyle),
           ]),
           const SizedBox(height: 8),
           for (final n in result.children) _TreeRow(key: ValueKey(n.id), node: n, level: 0),
@@ -202,13 +202,13 @@ class _TreeRowState extends State<_TreeRow> {
                   ),
                 ),
                 if (unexplored)
-                  const Tag('skipped', _skippedColor)
+                  Tag('skipped', _skippedColor)
                 else ...[
                   Text(_fmt(node.value ?? 0), style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
                   Text('[${_fmt(node.alpha)}, ${_fmt(node.beta)}]', style: mutedStyle),
-                  if (node.outcome == 'new best') const Tag('new best', _bestColor),
+                  if (node.outcome == 'new best') Tag('new best', _bestColor),
                   if (node.outcome == 'cutoff') Tag('cutoff, ${node.skipped} skipped', _cutoffColor),
-                  if (hasKids) Text('${node.children.length} replies', style: const TextStyle(color: AppColors.muted, fontSize: 11.5)),
+                  if (hasKids) Text('${node.children.length} replies', style: TextStyle(color: AppColors.muted, fontSize: 11.5)),
                 ],
               ],
             ),
