@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'appearance_dialog.dart';
 import 'board.dart';
 import 'engine.dart';
 import 'format.dart';
@@ -623,7 +624,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// The title and the mode buttons.
+  /// The title, the Appearance button and the mode buttons.
   Widget _header() {
     return Wrap(
       spacing: 16,
@@ -631,7 +632,15 @@ class _HomePageState extends State<HomePage> {
       crossAxisAlignment: WrapCrossAlignment.center,
       alignment: WrapAlignment.spaceBetween,
       children: [
-        const Text('Inside the Chess Engine', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Inside the Chess Engine', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 4),
+          IconButton(
+            tooltip: 'Appearance',
+            icon: Icon(Icons.palette_outlined, color: AppColors.muted),
+            onPressed: () => showAppearanceDialog(context),
+          ),
+        ]),
         Segmented<Mode>(
           options: [
             (Mode.play, 'Play vs engine'),
@@ -956,7 +965,7 @@ class _HomePageState extends State<HomePage> {
             contentPadding: EdgeInsets.zero,
             dense: true,
           ),
-          const Text(
+          Text(
             'Lower max depth = weaker engine. More lines = slower search (each extra line is a separate search). '
             'In Play vs engine, the level sets how deep and how long the engine thinks.',
             style: hintStyle,
@@ -1014,8 +1023,8 @@ class _HomePageState extends State<HomePage> {
           if (learn.isNotEmpty) ...[
             const SizedBox(height: 8),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 7, right: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 7, right: 8),
                 child: Text('Learn', style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600)),
               ),
               Expanded(
@@ -1030,7 +1039,7 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 14),
           body,
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Engine (Java): 0x88 board · alpha-beta with iterative deepening, PVS, transposition table, '
             'null-move pruning, late move reductions, quiescence search · tapered evaluation.',
             style: TextStyle(color: AppColors.muted, fontSize: 11.5),
@@ -1066,7 +1075,7 @@ class _ChessClock extends StatelessWidget {
     return Row(children: [
       Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
       const SizedBox(width: 8),
-      Text(timeControl, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+      Text(timeControl, style: TextStyle(color: AppColors.muted, fontSize: 12)),
       const Spacer(),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

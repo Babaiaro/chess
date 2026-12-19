@@ -55,12 +55,12 @@ class EvalPanel extends StatelessWidget {
                 fmtPawns(ev.total),
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: scoreColor(ev.total)),
               ),
-              const Text("static evaluation (White's view, in pawns)", style: mutedStyle),
+              Text("static evaluation (White's view, in pawns)", style: mutedStyle),
             ]),
             SizedBox(
               width: 200,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Game phase', style: mutedStyle),
+                Text('Game phase', style: mutedStyle),
                 const SizedBox(height: 4),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
@@ -72,7 +72,7 @@ class EvalPanel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   Text('endgame', style: TextStyle(color: AppColors.muted, fontSize: 11)),
                   Text('middlegame', style: TextStyle(color: AppColors.muted, fontSize: 11)),
                 ]),
@@ -81,7 +81,7 @@ class EvalPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'This is the score without looking ahead, the number the search uses at the end of every branch. '
           'Each term is blended between middlegame and endgame values by the game phase.',
           style: hintStyle,
@@ -142,7 +142,7 @@ class EvalPanel extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(t.name, style: const TextStyle(fontSize: 13)),
-          Text(_notes[t.name] ?? '', style: const TextStyle(color: AppColors.muted, fontSize: 11, height: 1.3)),
+          Text(_notes[t.name] ?? '', style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.3)),
         ]),
       ),
       TableText('${t.white}'),
